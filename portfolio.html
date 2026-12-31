@@ -8,18 +8,33 @@
   <meta name="color-scheme" content="dark" />
   <link rel="stylesheet" href="./assets/styles.css?v=17" />
   <link rel="stylesheet" href="./assets/covers.css?v=4" />
+  <link rel="stylesheet" href="/assets/site-header.css?v=1" />
   <style>
-    /* The Home link adds a fourth item to the nav row; let it wrap on narrow screens. */
+    /* The site header (.topnav) sticks at the top; the portfolio's own bar of
+       controls sticks just below it. --topnav-h is measured by the script at
+       the end of the body, because the header wraps to two rows on phones. */
+    .nav { top: var(--topnav-h, 49px); }
+    html { scroll-padding-top: var(--topnav-h, 49px); }
     @media (max-width: 720px) { .nav-left { flex-wrap: wrap; row-gap: 0.6rem; } }
   </style>
 </head>
 <body data-active-mode="all" data-view-mode="tiles" class="on-home">
+  <header class="topnav" id="top">
+    <div class="wrap">
+      <a class="brand" href="/">Deepesh<span class="dot">.</span></a>
+      <nav aria-label="Site">
+        <a href="/#projects">Projects</a>
+        <a href="/blog/">Writing</a>
+        <a href="/portfolio.html" aria-current="page">Portfolio</a>
+      </nav>
+    </div>
+  </header>
+
   <div class="shell">
 
     <!-- ============== NAV + VIEW + PERSPECTIVE ============== -->
     <nav class="nav" aria-label="Primary">
       <div class="nav-left">
-        <a class="nav-back nav-home" href="/" aria-label="Back to the homepage">← Home</a>
         <a id="navBack" class="nav-back hide" href="#" aria-label="Back">← BACK</a>
         <div class="viewbar" role="group" aria-label="Article view mode">
           <button class="view-toggle is-active" type="button" data-view="tiles" title="Tile view — chapter overview · click any chapter to read" aria-pressed="true">
@@ -646,5 +661,17 @@
   </div>
 
   <script src="./assets/app.js?v=19"></script>
+  <script>
+    (function () {
+      var bar = document.querySelector('.topnav');
+      if (!bar) return;
+      function set() {
+        document.documentElement.style.setProperty('--topnav-h', bar.offsetHeight + 'px');
+      }
+      set();
+      if (window.ResizeObserver) new ResizeObserver(set).observe(bar);
+      else window.addEventListener('resize', set);
+    })();
+  </script>
 </body>
 </html>
