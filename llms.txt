@@ -2,32 +2,32 @@
 
 > Personal site of Deepesh Rathod, a founding engineer and senior / lead backend engineer based in Bengaluru. It holds his active AI-augmented projects, case studies, a portfolio, and his writing about building with AI: what works, what breaks, and the honest numbers behind both.
 
-All pages are static HTML. The canonical host is currently https://portfolio-cqf.pages.dev/.
+All pages are static HTML. The canonical host is https://deepesh-engg.in/.
 
 ## Writing
 
-- [It sat untouched for 94 days. Then it bought dinner.](https://portfolio-cqf.pages.dev/blog/2026-year-end.html): 31 December 2026. A grocery agent left alone for 94 days repairs itself, shops across three stores and catches a silent cart failure with a read-back check; plus how the accompanying film was made by AI agents, and a starter repo for the same way of working.
-- [All writing](https://portfolio-cqf.pages.dev/blog/): index of posts. New posts are planned monthly from January 2027.
+- [It sat untouched for 94 days. Then it bought dinner.](https://deepesh-engg.in/blog/2026-year-end.html): 31 December 2026. A grocery agent left alone for 94 days repairs itself, shops across three stores and catches a silent cart failure with a read-back check; plus how the accompanying film was made by AI agents, and a starter repo for the same way of working.
+- [All writing](https://deepesh-engg.in/blog/): index of posts. New posts are planned monthly from January 2027.
 
 ## Projects
 
 - [quick-com-mcp](https://github.com/deepesh-01/quick-com-mcp): an MCP agent that shops across Indian quick-commerce apps, compares prices and builds a verified cart. It never pays; the person does.
-- [Video studio (paul-model)](https://github.com/deepesh-01/paul-model): the AI video crew and Remotion templates first built for paul, a data-backed AI football commentator. Case study: [paul](https://portfolio-cqf.pages.dev/paul.html).
+- [Video studio (paul-model)](https://github.com/deepesh-01/paul-model): the AI video crew and Remotion templates first built for paul, a data-backed AI football commentator. Case study: [paul](https://deepesh-engg.in/paul.html).
 - [project-starter](https://github.com/deepesh-01/project-starter): an empty Claude Code scaffold that interviews you, writes the requirements, and then writes the subagents your project needs.
-- [Scout](https://portfolio-cqf.pages.dev/scout.html): case study of a four-stage job-scouting pipeline (harvest, validate, enrich, draft). The code is private.
+- [Scout](https://deepesh-engg.in/scout.html): case study of a four-stage job-scouting pipeline (harvest, validate, enrich, draft). The code is private.
 - [welog](https://github.com/deepesh-01/welog): a real-time journaling app, live at https://welog.deepesh-engg.in.
 - [bedside-dash](https://github.com/deepesh-01/bedside-dash): an always-on bedside screen for a Mac with phone notifications, smart-bulb controls and a music visualizer, running locally on the Python standard library.
 - Insta360 studio: tooling for Insta360 ride footage, still being built; repo not yet public.
 
 ## About
 
-- [Home](https://portfolio-cqf.pages.dev/): introduction, links and featured projects.
-- [Portfolio](https://portfolio-cqf.pages.dev/portfolio.html): career history, case studies and engineering writing.
+- [Home](https://deepesh-engg.in/): introduction, links and featured projects.
+- [Portfolio](https://deepesh-engg.in/portfolio.html): career history, case studies and engineering writing.
 - [GitHub](https://github.com/deepesh-01)
 - [LinkedIn](https://www.linkedin.com/in/deepesh-rathod-315152198/)
 
 ## Optional
 
-- [For founders](https://portfolio-cqf.pages.dev/founder.html)
-- [For engineering leaders](https://portfolio-cqf.pages.dev/leader.html)
-- [For recruiters](https://portfolio-cqf.pages.dev/recruiter.html)
+- [For founders](https://deepesh-engg.in/founder.html)
+- [For engineering leaders](https://deepesh-engg.in/leader.html)
+- [For recruiters](https://deepesh-engg.in/recruiter.html)
