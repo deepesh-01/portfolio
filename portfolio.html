@@ -16,6 +16,10 @@
     .nav { top: var(--topnav-h, 49px); }
     html { scroll-padding-top: var(--topnav-h, 49px); }
     @media (max-width: 720px) { .nav-left { flex-wrap: wrap; row-gap: 0.6rem; } }
+    /* On the landing view every control in the bar (BACK, view toggles, mode
+       buttons) is hidden by app.js/styles.css, so drop the empty bar and its
+       rule there; it returns on article views where the controls show. */
+    body.on-home .nav { display: none; }
   </style>
 </head>
 <body data-active-mode="all" data-view-mode="tiles" class="on-home">
@@ -43,10 +47,6 @@
           <button class="view-toggle" type="button" data-view="long" title="Long-form view — continuous scroll, every chapter visible" aria-pressed="false">
             <span class="icon" aria-hidden="true">☰</span> long
           </button>
-        </div>
-        <div class="nav-brand">
-          <a href="#">DEEPESH RATHOD</a>
-          <small>// Founding Engineer · Logic-First Systems Architect</small>
         </div>
       </div>
       <div class="modebar" role="group" aria-label="Perspective">
