@@ -207,6 +207,35 @@ section.block { padding: 3.6rem 0; border-bottom: 1px solid var(--line); }
 .project .links { display: flex; flex-wrap: wrap; gap: 0.5rem 1.1rem; font-size: 13px; }
 .project .soon { color: var(--muted); font-size: 13px; }
 
+/* projects are the point of the homepage, so they get more room and weight */
+#projects { scroll-margin-top: 3.5rem; }
+.projects-block { padding: 4.4rem 0 4.2rem; }
+.projects-block h2 {
+  font-size: clamp(1.8rem, 4.6vw, 2.6rem);
+  letter-spacing: -0.02em;
+  margin: 0 0 2rem;
+}
+.projects-block .project {
+  padding: 1.6rem 1.6rem 1.5rem;
+  border-color: var(--line-2);
+  transition: border-color 0.15s, transform 0.15s;
+}
+.projects-block .project:hover { border-color: var(--fg); }
+.project.featured { position: relative; border-top-width: 3px; padding-top: 1.75rem; }
+.project.featured:nth-child(3n+1) { border-top-color: var(--yellow); }
+.project.featured:nth-child(3n+2) { border-top-color: var(--green); }
+.project.featured:nth-child(3n+3) { border-top-color: var(--pink); }
+.project.featured:hover { transform: translateY(-2px); }
+.project.featured h3 { font-size: 1.25rem; }
+.project.featured .tag::after {
+  content: "Featured";
+  float: right;
+  color: var(--muted);
+  letter-spacing: 0.16em;
+}
+.callout-block { padding: 2.6rem 0; }
+.callout-block .portfolio-callout { margin-top: 0; }
+
 /* ---------- footer ---------------------------------------------------- */
 
 .foot {
@@ -316,6 +345,8 @@ section.block { padding: 3.6rem 0; border-bottom: 1px solid var(--line); }
   .portfolio-callout { grid-template-columns: 1fr; padding: 1.15rem 1.15rem; }
   .portfolio-callout .go { justify-self: start; }
   .projects { grid-template-columns: 1fr; }
+  .projects-block { padding: 3.2rem 0; }
+  .callout-block { padding: 2.2rem 0; }
   .topnav nav { gap: 0.9rem; }
   .article { padding: 2.4rem 1.1rem 2.4rem; font-size: 15.5px; line-height: 1.72; }
   .article h2 { font-size: 1.18rem; margin-top: 2.4rem; }

@@ -8,6 +8,10 @@
   <meta name="color-scheme" content="dark" />
   <link rel="stylesheet" href="./assets/styles.css?v=17" />
   <link rel="stylesheet" href="./assets/covers.css?v=4" />
+  <style>
+    /* The Home link adds a fourth item to the nav row; let it wrap on narrow screens. */
+    @media (max-width: 720px) { .nav-left { flex-wrap: wrap; row-gap: 0.6rem; } }
+  </style>
 </head>
 <body data-active-mode="all" data-view-mode="tiles" class="on-home">
   <div class="shell">
@@ -15,6 +19,7 @@
     <!-- ============== NAV + VIEW + PERSPECTIVE ============== -->
     <nav class="nav" aria-label="Primary">
       <div class="nav-left">
+        <a class="nav-back nav-home" href="/" aria-label="Back to the homepage">← Home</a>
         <a id="navBack" class="nav-back hide" href="#" aria-label="Back">← BACK</a>
         <div class="viewbar" role="group" aria-label="Article view mode">
           <button class="view-toggle is-active" type="button" data-view="tiles" title="Tile view — chapter overview · click any chapter to read" aria-pressed="true">
