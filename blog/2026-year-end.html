@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <title>It sat untouched for 94 days. Then it bought dinner. · Deepesh Rathod</title>
+  <meta name="description" content="How a grocery agent and a football forecast model turned into one way of building with AI." />
+  <meta name="author" content="Deepesh Rathod" />
+  <link rel="canonical" href="https://v1.deepesh-engg.in/blog/2026-year-end.html" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Deepesh Rathod" />
+  <meta property="og:title" content="It sat untouched for 94 days. Then it bought dinner." />
+  <meta property="og:description" content="How a grocery agent and a football forecast model turned into one way of building with AI." />
+  <meta property="og:url" content="https://v1.deepesh-engg.in/blog/2026-year-end.html" />
+  <meta property="og:image" content="https://v1.deepesh-engg.in/blog/day94-poster.jpg" />
+  <meta property="og:image:width" content="1920" />
+  <meta property="og:image:height" content="1080" />
+  <meta property="og:image:alt" content="A frame from the film about the agent that sat untouched for 94 days." />
+  <meta property="article:published_time" content="2026-12-31" />
+  <meta property="article:author" content="Deepesh Rathod" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="It sat untouched for 94 days. Then it bought dinner." />
+  <meta name="twitter:description" content="How a grocery agent and a football forecast model turned into one way of building with AI." />
+  <meta name="twitter:image" content="https://v1.deepesh-engg.in/blog/day94-poster.jpg" />
+
+  <link rel="stylesheet" href="/assets/home.css?v=1" />
+</head>
+<body>
+  <header class="topnav">
+    <div class="wrap">
+      <a class="brand" href="/">Deepesh<span class="dot">.</span></a>
+      <nav aria-label="Primary">
+        <a href="/#projects">Projects</a>
+        <a href="/blog/" aria-current="page">Writing</a>
+        <a href="/portfolio.html">Portfolio</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <article class="article">
+      <p class="crumbs"><a href="/">Home</a> / <a href="/blog/">Writing</a></p>
+      <h1>It sat untouched for 94 days. Then it bought dinner.</h1>
+      <p class="byline">By <span class="y">Deepesh Rathod</span></p>
+      <p class="dek">How a grocery agent and a football forecast model turned into one way of building with AI. 31 December 2026.</p>
+      <figure class="film">
+        <video controls playsinline preload="metadata" poster="day94-poster.jpg" src="day94.mp4">
+          <a href="day94.mp4">Download the film (MP4)</a>
+        </video>
+      </figure>
+      <h2 id="the-evening">The evening</h2>
+      <p>On New Year's Eve I opened a project I had not touched in 94 days. quick-com-mcp is a small agent that shops across Indian quick-commerce apps: Blinkit, Instamart, Amazon Now, BigBasket and Flipkart Minutes. Its saved sessions were 2,252 hours old.</p>
+      <p>Software that sits for three months does not stay working. So the first thing it did was a live health check, read-only, without touching a single cart. Instamart's sign-in token had expired. Amazon Now's browser had been logged out. BigBasket's login cookie was missing. Flipkart Minutes was still set to my old address. Blinkit's session was 94 days old.</p>
+      <p>Then it went through what had broken, and fixed it in the same evening:</p>
+      <ul>
+        <li>Swiggy had moved its sign-in details, so sign-in crashed. Fixed, with a commit.</li>
+        <li>Flipkart had paused Minutes for New Year's Eve demand, and search looked broken. It now says the store is not serving, which is the truth. Fixed, with a commit.</li>
+        <li>The onboarding page was hiding real changes. Fixed, with a regression check that fails if it ever comes back.</li>
+        <li>Swiggy refuses every local MCP client since 24 December, for everyone. That one is upstream, documented, and waiting.</li>
+      </ul>
+      <p>I had also moved house. The agent filled the new address into Flipkart and Amazon and set BigBasket's area. I checked each form and pressed Save myself. Passwords and OTPs never left my hands.</p>
+      <p>Then the actual errand. I said: chilli paneer and egg fried rice tonight; onions, capsicums, ginger and garlic are home; no paneer, no beans, not sure about the sauces. It turned that into a shopping list, searched it across three stores (21 searches I did not type), and compared: Amazon Now ₹286 with everything in stock, BigBasket ₹307, Blinkit ₹315 without French beans.</p>
+      <p>I said one sentence: "Go with Amazon Now." That was the only decision I had to make.</p>
+      <h2 id="the-moment-that-separates-a-tool-from-a-demo">The moment that separates a tool from a demo</h2>
+      <p>Amazon's API said "success" six times. Five items quietly fell out of the cart.</p>
+      <p>A demo would have reported a full cart, and I would have found out at checkout. This read the cart back, refused to report a cart that was not there, found the cause, refilled it and checked again. The final cart: 6 items, ₹234, ₹99 below list price.</p>
+      <p>The agent placed zero orders. That is by design: paying stays with the person. I placed the order at 7:44 PM. Amazon's own screen says it was delivered, with a 6-minute badge.</p>
+      <h2 id="fundamentals-and-first-principles">Fundamentals and first principles</h2>
+      <p>None of this is magic, and that is the point. What made one evening enough was a handful of boring rules the project has followed since day one:</p>
+      <ul>
+        <li><strong>Say what is true, especially when it is bad news.</strong> Every failure in that evening was reported as exactly what it was. "The store is not serving" instead of "something went wrong".</li>
+        <li><strong>Verify, don't trust.</strong> A "success" response is a claim. The cart read-back is the fact.</li>
+        <li><strong>The person keeps the keys.</strong> Passwords, OTPs, the Save button and the payment stay with a human. The agent does the clicking.</li>
+        <li><strong>Write decisions down.</strong> A vision document, decision records for anything hard to reverse, and an append-only progress log for every session. That log is why a 94-day gap could be picked up cold.</li>
+        <li><strong>Start from first principles, not from a framework.</strong> What does a person actually do to buy groceries? Open five apps, log in, set an address, search every item, compare, fill a cart, check it, decide, pay. Only the last two need a person. Build for that.</li>
+      </ul>
+      <p>AI got very good this year. What it did not do is make fundamentals optional. It made them more valuable, because a clean project is one an AI can repair in an evening, and a messy one is one it can break in an evening.</p>
+      <h2 id="from-an-ml-model-to-a-video-studio">From an ML model to a video studio</h2>
+      <p>The video above was not made in a video editor. It came from a pipeline I built for something else entirely.</p>
+      <p>In June 2026 I started Paul, a World Cup forecast model. The research came back with an uncomfortable answer: the model is not the moat. Banks, sports-data firms and the best published machine-learning work all converge on the same machinery, and the best of it barely matches the bookmakers. So the energy went into explaining forecasts well, which meant content, which meant video.</p>
+      <p>That became a small studio of AI agents, each with a written role: a video editor responsible for motion and rhythm, a scriptwriter and audio generator, a photo editor, and researchers. They render through Remotion, a framework for making videos in React. The first countdown video went from what I called "school boy's work" to "this is the kind of video that will work" in one session.</p>
+      <p>For this film I reused that studio's rules on a new story:</p>
+      <ul>
+        <li>One timeline line runs across the lower third of the frame, and the camera travels along it. Each event attaches to the line as it happens, so you always see how far the evening has come.</li>
+        <li>A single beat table, timed in bars and beats, drives both the picture and the music. Every stamp and every item falling out of the cart lands on the same frame in sound and image.</li>
+        <li>The music is original, synthesized in code, so there are no licensing problems. It is quiet at the 94-day gap, builds through the breakages, drops to near-silence before the decision and hits on it, tenses up on the catch and resolves on the cart.</li>
+        <li>Pacing follows retention research rather than taste: something new every two to six seconds, the headline number on screen within a second and a half, one element moving at a time, and every counter landing on the exact value.</li>
+        <li>Every number on screen is a verified fact from the evening. Personal details are blurred.</li>
+      </ul>
+      <p>The first version was a slideshow. The second was built in one long session with Claude Code.</p>
+      <h2 id="the-stickman-story">The stickman story</h2>
+      <p>There is one more story behind all this: a stickman story I built and never published. It gets its own post, because it deserves more than a paragraph here. It is coming in January.</p>
+      <h2 id="the-starter-repo">The starter repo</h2>
+      <p>Everything above runs on the same pattern, so I packaged it as a starter repo: <a href="https://github.com/deepesh-01/project-starter">github.com/deepesh-01/project-starter</a></p>
+      <p>Open it in Claude Code and describe your idea in your own words. It interviews you about who it is for and what it must do, writes the requirements down for you to approve, shapes an architecture and a backlog, and then writes the specialized agents your project needs. Every session ends with a handoff, so the next one resumes cold. The project grows its own team as it goes.</p>
+      <p>If you already pay for Claude, think of it as a free, do-it-yourself take on Emergent or Lovable, where you own every file.</p>
+      <h2 id="excited-and-scared">Excited and scared</h2>
+      <p>I am closing the year excited and scared at the same time.</p>
+      <p>Excited, because an agent repaired a three-month-old project, shopped for dinner across five apps and caught a silent failure that would have fooled most people, and the same tools then directed, scored and edited a film about it.</p>
+      <p>Scared, because of how fast this is moving. A year ago I could not have done most of this evening in one sitting. I do not know what next December looks like, and I do not think anyone does.</p>
+      <p>What I do know is that the fundamentals held. Tell the truth, verify, keep people in charge of what matters, write things down. Those were the parts AI could not do for me, and they are why it could do everything else.</p>
+      <p>From January I will share more of this, month by month: what works, what breaks, and the honest numbers behind both.</p>
+
+      <footer class="end">
+        <p>Thanks for reading. You can find me on <a href="https://www.linkedin.com/in/deepesh-rathod-315152198/">LinkedIn</a> and <a href="https://github.com/deepesh-01">GitHub</a>, or write to me at <a href="mailto:deepeshd03938@gmail.com">deepeshd03938@gmail.com</a>.</p>
+        <p class="row"><a href="/">← Back home</a> <a href="/blog/">All posts</a> <a href="/portfolio.html">Portfolio</a></p>
+      </footer>
+    </article>
+  </main>
+</body>
+</html>
