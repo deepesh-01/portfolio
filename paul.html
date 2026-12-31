@@ -1,0 +1,1439 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="dark" />
+<title>paul — a data-backed AI football commentator, built end-to-end · Deepesh Rathod</title>
+<meta name="description" content="paul: a calibrated ML forecasting model makes honest football predictions; the predictions become the spine of a story; and 'Football by Paul' ships ~1-minute, fully-produced highlight reels to a live Instagram channel (@_paultheoctopus). Built & run end-to-end by a 35-agent AI org I designed — solo, AI-assisted, on one Apple-Silicon Mac, at ~$0 running cost." />
+<style>
+:root{
+  --bg:#0a0a0a; --fg:#f5f5f5; --muted:#888; --line:#2a2a2a; --line-hot:#f5f5f5;
+  --accent:#ffd400; --accent-2:#4ade80; --accent-3:#f472b6;
+  --code-bg:#111; --code-fg:#e5e5e5;
+  --mono: ui-monospace,"SF Mono","JetBrains Mono","Fira Code",Menlo,Consolas,"Courier New",monospace;
+  --measure:74ch;
+  --green:#4ade80; --green-dim:#1c3a26; --book:#f472b6; --blue:#88c0ff; --orange:#f49b7a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--fg);font-family:var(--mono);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+::selection{background:var(--accent-2);color:#000}
+a{color:var(--fg);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+a:hover{background:var(--fg);color:var(--bg);text-decoration:none}
+h1,h2,h3{font-weight:700;letter-spacing:-.01em;line-height:1.15}
+code{font-family:var(--mono);color:#cfeede}
+.wrap{max-width:1080px;margin:0 auto;padding:0 1.5rem}
+
+/* ---- top nav ---- */
+.topnav{border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(10,10,10,.86);backdrop-filter:blur(8px);z-index:50}
+.topnav .wrap{display:flex;justify-content:space-between;align-items:center;padding:.85rem 1.5rem;gap:1rem;flex-wrap:wrap}
+.brand{font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:13px}
+.brand .dot{color:var(--green)}
+.topnav .lens{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.topnav .acts{display:flex;gap:.9rem;font-size:11px;letter-spacing:.04em}
+.topnav .acts a{color:var(--muted);text-decoration:none;text-transform:uppercase}
+.topnav .acts a:hover{color:var(--green);background:none}
+
+/* ---- hero ---- */
+.hero{padding:5rem 0 3.5rem;border-bottom:1px solid var(--line);position:relative;overflow:hidden}
+.hero .tag{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--green);margin:0 0 1.4rem}
+.hero h1{font-size:clamp(2.1rem,6vw,3.5rem);margin:0 0 1.2rem;max-width:22ch}
+.hero h1 .gr{color:var(--green)}
+.hero .lead{max-width:70ch;color:#cfcfcf;font-size:1.05rem;margin:0 0 2.4rem}
+.metricbar{display:flex;flex-wrap:wrap;gap:0;border:1px solid var(--line);border-radius:6px;overflow:hidden;max-width:920px}
+.metricbar .m{flex:1 1 0;min-width:160px;padding:1.1rem 1.2rem;border-right:1px solid var(--line)}
+.metricbar .m:last-child{border-right:none}
+.metricbar .n{font-size:1.7rem;font-weight:700;color:var(--green);line-height:1}
+.metricbar .n.book{color:var(--book)}
+.metricbar .l{font-size:11px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase;margin-top:.5rem;line-height:1.4}
+
+/* flow rail under hero */
+.actflow{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin-top:2.4rem;font-size:11px;letter-spacing:.05em}
+.actflow .ac{border:1px solid var(--line);border-radius:20px;padding:.4rem .85rem;color:#bdbdbd;white-space:nowrap;text-decoration:none}
+.actflow .ac:hover{border-color:var(--green);color:var(--green);background:none}
+.actflow .ac b{color:var(--green);margin-right:.4rem}
+.actflow .sep{color:var(--muted)}
+
+/* ---- sections ---- */
+section{padding:4.2rem 0;border-bottom:1px solid var(--line)}
+.sec-k{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);margin:0 0 .8rem}
+.sec-k .act{color:var(--green)}
+.sec-h{font-size:clamp(1.5rem,3.5vw,2.1rem);margin:0 0 1.4rem}
+.sec-h .gr{color:var(--green)}
+.sec-h .pk{color:var(--book)}
+.prose{max-width:var(--measure);color:#cfcfcf}
+.prose b{color:var(--fg)}
+.prose code{font-size:.92em}
+
+/* ---- card grid ---- */
+.archgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;margin-top:2rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1.3rem 1.3rem 1.4rem;background:#0d0d0d;transition:border-color .2s}
+.card:hover{border-color:#3c5c44}
+.card .ic{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--green);margin:0 0 .7rem}
+.card .ic.pk{color:var(--book)}
+.card h3{font-size:1rem;margin:0 0 .55rem}
+.card p{margin:0;font-size:.86rem;color:#b3b3b3;line-height:1.5}
+.card p code{font-size:.9em}
+
+/* ---- pivot section ---- */
+.pivot-section{background:radial-gradient(1000px 440px at 50% -10%,rgba(244,114,182,.06),transparent)}
+.pivot-cols{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:2.2rem;align-items:stretch}
+.pivot-col{border:1px solid var(--line);border-radius:8px;padding:1.4rem 1.4rem 1.5rem;background:#0c0c0c}
+.pivot-col.was{opacity:.78}
+.pivot-col .pk{font-size:11px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:.8rem}
+.pivot-col.was .pk{color:var(--muted)}
+.pivot-col.now .pk{color:var(--green)}
+.pivot-col h3{font-size:1.05rem;margin:0 0 .8rem}
+.pivot-col ul{margin:0;padding-left:1.1rem;font-size:.86rem;color:#b3b3b3;line-height:1.7}
+.pivot-col.was ul{text-decoration:line-through;text-decoration-color:#4a3340;text-decoration-thickness:1px}
+.pivot-col.was ul li{color:#7a7a7a}
+.pivot-col ul b{color:var(--fg)}
+.pivot-arrow{text-align:center;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--book);margin:1.6rem 0 .4rem}
+.formatcard{border:1px solid #3a2640;border-left:2px solid var(--book);border-radius:8px;background:#0e0a0d;padding:1.5rem;margin-top:1.8rem}
+.formatcard .fk{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--book);margin-bottom:.7rem}
+.formatcard h3{font-size:1.15rem;margin:0 0 1rem}
+.formatcard h3 .pk{color:var(--book)}
+.formatspecs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-bottom:1.2rem}
+.formatspecs .fs{padding:.9rem 1rem;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.formatspecs .fs .v{font-size:1.15rem;font-weight:700;color:var(--book);line-height:1}
+.formatspecs .fs .k{font-size:10px;letter-spacing:.05em;color:var(--muted);text-transform:uppercase;margin-top:.4rem;line-height:1.3}
+.formatcard p{margin:0;font-size:.88rem;color:#c4c4c4;line-height:1.6}
+.formatcard p b{color:var(--fg)}
+.formatcard .miss{color:var(--book);font-weight:700}
+
+/* ---- the org (Act 0) ---- */
+.org-section{background:radial-gradient(1000px 460px at 50% -12%,rgba(136,192,255,.05),transparent)}
+.org-callout{display:flex;gap:.7rem;align-items:flex-start;border:1px solid var(--line);border-left:2px solid var(--blue);border-radius:6px;padding:.9rem 1.1rem;margin-top:1.8rem;background:#0c0d0f;max-width:var(--measure)}
+.org-callout .ci{color:var(--blue);font-size:1.1rem;line-height:1.2;flex:0 0 auto}
+.org-callout p{margin:0;font-size:.86rem;color:#c4c4c4;line-height:1.55}
+.org-callout b{color:var(--fg)}
+.org-callout code{color:#9ecbff}
+
+.orgchart{margin-top:2.2rem;border:1px solid var(--line);border-radius:10px;background:#0b0b0b;padding:1.6rem 1.4rem 1.4rem;overflow:hidden}
+.cto-node{max-width:560px;margin:0 auto 0;border:1px solid #33433a;border-radius:8px;background:linear-gradient(180deg,#0e120f,#0c0c0c);padding:1rem 1.1rem;position:relative;text-align:center;box-shadow:0 0 0 1px rgba(74,222,128,.04)}
+.cto-node.disp{border-color:var(--green);box-shadow:0 0 22px rgba(74,222,128,.16)}
+.cto-node .role{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--green);margin-bottom:.35rem}
+.cto-node h3{font-size:1.02rem;margin:0 0 .45rem}
+.cto-node h3 .who{color:var(--green)}
+.cto-node p{margin:0 0 .7rem;font-size:.82rem;color:#b3b3b3;line-height:1.5}
+.toolchips{display:flex;flex-wrap:wrap;gap:.32rem;justify-content:center}
+.tchip{font-size:9.5px;letter-spacing:.03em;border:1px solid #262626;border-radius:4px;padding:.12rem .42rem;color:#9a9a9a;background:#0d0d0d;white-space:nowrap;opacity:0;transform:translateY(3px);transition:opacity .3s,transform .3s,border-color .3s,color .3s}
+.tchip.shown{opacity:1;transform:none}
+.tchip.team{border-color:#3a2f1a;color:var(--accent)}
+.tchip.web{border-color:#1d3550;color:var(--blue)}
+.org-trunk{display:flex;justify-content:center;margin:.2rem 0 .1rem}
+.org-trunk svg{width:100%;max-width:920px;height:54px;display:block}
+.org-trunk .tline{stroke:#1f1f1f;stroke-width:2;fill:none}
+.org-trunk .tline.flow{stroke:url(#g-lit2);stroke-width:2.5;stroke-dasharray:6 8;animation:trunkflow 1.1s linear infinite}
+@keyframes trunkflow{to{stroke-dashoffset:-28}}
+.squads{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-top:.2rem}
+.squad{border:1px solid var(--line);border-radius:8px;background:#0c0c0c;padding:1rem .9rem 1.1rem;opacity:.5;transition:opacity .5s,border-color .5s,box-shadow .5s}
+.squad.lit{opacity:1}
+.squad.eng.lit{border-color:#33433a;box-shadow:0 0 18px rgba(74,222,128,.08)}
+.squad.cc.lit{border-color:#3a2640;box-shadow:0 0 18px rgba(244,114,182,.07)}
+.squad.pc.lit{border-color:#1d3550;box-shadow:0 0 18px rgba(136,192,255,.08)}
+.squad .sh{display:flex;align-items:baseline;justify-content:space-between;gap:.5rem;margin-bottom:.2rem}
+.squad .sname{font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:700}
+.squad.eng .sname{color:var(--green)}.squad.cc .sname{color:var(--book)}.squad.pc .sname{color:var(--blue)}
+.squad .scount{font-size:10px;color:var(--muted);letter-spacing:.04em}
+.squad .ssub{font-size:10.5px;color:#8d8d8d;line-height:1.4;margin:0 0 .9rem;min-height:2.4em}
+.agentcard{border:1px solid #1f1f1f;border-radius:6px;background:#0e0e0e;padding:.6rem .65rem;margin-bottom:.55rem;transition:border-color .3s,background .3s}
+.agentcard:last-child{margin-bottom:0}
+.agentcard.fire{border-color:#33433a;background:#0f130f}
+.squad.cc .agentcard.fire{border-color:#3a2640;background:#120e12}
+.squad.pc .agentcard.fire{border-color:#1d3550;background:#0d1014}
+.agentcard .ah{display:flex;align-items:baseline;gap:.45rem;flex-wrap:wrap;margin-bottom:.4rem}
+.agentcard .persona{font-size:12.5px;font-weight:700;color:#f0f0f0}
+.agentcard .slug{font-size:9px;color:#6f6f6f;font-family:var(--mono)}
+.agentcard .arole{font-size:10px;color:#a8a8a8;line-height:1.4;display:block;margin-bottom:.5rem}
+.agentcard .atools{display:flex;flex-wrap:wrap;gap:.28rem}
+.agentcard .nu{display:inline-block;font-size:8px;letter-spacing:.08em;text-transform:uppercase;color:#06210f;background:var(--book);border-radius:3px;padding:0 .3rem;vertical-align:middle;font-weight:700}
+.squad .more{font-size:10px;color:#7a7a7a;letter-spacing:.03em;padding-top:.2rem;line-height:1.5}
+.squad .more b{color:#bdbdbd}
+/* research arms strip */
+.arms{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-top:1rem}
+.arm{border:1px solid var(--line);border-left:2px solid var(--blue);border-radius:8px;background:#0b0c0e;padding:1rem 1rem 1.1rem}
+.arm .ak{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--blue);margin-bottom:.5rem}
+.arm .anu{display:inline-block;font-size:8px;color:#06210f;background:var(--blue);border-radius:3px;padding:0 .3rem;font-weight:700;margin-left:.4rem;vertical-align:middle}
+.arm h4{font-size:.92rem;margin:0 0 .5rem;color:#f0f0f0}
+.arm p{margin:0;font-size:10.5px;color:#9a9a9a;line-height:1.55}
+.arm p b{color:#cfcfcf}
+.org-legend{display:flex;flex-wrap:wrap;gap:.9rem;margin-top:1.6rem;font-size:10.5px;color:#9a9a9a;align-items:center}
+.org-legend .lg{display:inline-flex;align-items:center;gap:.4rem}
+.org-legend .sw{width:11px;height:11px;border-radius:3px;border:1px solid #262626;display:inline-block}
+.org-legend .sw.team{border-color:#3a2f1a;background:rgba(255,212,0,.12)}
+.org-legend .sw.web{border-color:#1d3550;background:rgba(136,192,255,.12)}
+.org-legend .sw.build{border-color:#33433a;background:rgba(74,222,128,.1)}
+.org-replay{margin-top:1.3rem}
+
+/* ---- pipeline centerpiece (the brain) ---- */
+.pipe-stage-section{background:radial-gradient(1000px 420px at 50% -10%,rgba(74,222,128,.06),transparent)}
+.pipe{margin:2.4rem 0 1rem}
+.flowbox{border:1px solid var(--line);border-radius:8px;background:#0b0b0b;padding:.4rem;overflow:hidden}
+.flow{display:block;width:100%;height:auto}
+.flow .lane{stroke:#1c1c1c;stroke-width:2;fill:none}
+.flow .lane.lit{stroke:url(#g-lit);stroke-width:2.5}
+.flow .node-box{fill:#0d0d0d;stroke:#262626;stroke-width:1.4;rx:7}
+.flow .node-box.arm{stroke:#33433a}
+.flow .node-box.on{stroke:var(--green);filter:url(#glow)}
+.flow .node-box.book{stroke:#5a3247}
+.flow .node-box.book.on{stroke:var(--book)}
+.flow text{font-family:var(--mono);fill:#cfcfcf}
+.flow .nt{font-size:12.5px;font-weight:700;fill:#f0f0f0}
+.flow .ns{font-size:9.5px;fill:#8d8d8d;letter-spacing:.04em}
+.flow .nk{font-size:9px;fill:var(--green);letter-spacing:.06em;text-transform:uppercase}
+.flow .nk.book{fill:var(--book)}
+.flow .on .nt{fill:var(--green)}
+.flow .book.on .nt{fill:var(--book)}
+.flow .packet{fill:var(--green);filter:url(#glow)}
+.flow .packet.book{fill:var(--book)}
+.flow .pbar{transition:height .5s cubic-bezier(.4,0,.2,1),y .5s cubic-bezier(.4,0,.2,1)}
+
+.railchips{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:1.5rem}
+.chip{font-size:11px;letter-spacing:.05em;border:1px solid var(--line);border-radius:20px;padding:.4rem .8rem;color:#bdbdbd;cursor:pointer;transition:border-color .25s,color .25s,background .25s;white-space:nowrap}
+.chip:hover{border-color:#3c5c44}
+.chip.on{border-color:var(--green);color:var(--green);background:rgba(74,222,128,.07)}
+.chip .ci{color:var(--muted);margin-right:.45rem}
+.chip.on .ci{color:var(--green)}
+
+.inspector{margin-top:1.8rem;display:grid;grid-template-columns:1.05fr .95fr;gap:1rem}
+.panel{border:1px solid var(--line);border-radius:6px;background:#0c0c0c;overflow:hidden}
+.panel .ph{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:.6rem .9rem;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.panel .ph .live{color:var(--green);display:flex;align-items:center;gap:.4rem}
+.panel .ph .live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:blip 1.4s infinite}
+@keyframes blip{0%,100%{opacity:1}50%{opacity:.25}}
+.panel pre{margin:0;padding:1rem .9rem;font-size:12.5px;line-height:1.62;color:var(--code-fg);overflow-x:auto;min-height:264px}
+.panel .stagelog{padding:.9rem;font-size:12px;line-height:1.7;min-height:264px}
+.logrow{display:flex;gap:.6rem;align-items:baseline;opacity:.3;transition:opacity .35s}
+.logrow.on{opacity:1}
+.logrow .lk{color:var(--green);width:1.2rem;flex:0 0 auto;text-align:center}
+.logrow .lt{color:#cfcfcf}
+.logrow .lt small{color:var(--muted)}
+.logrow .lt b{color:var(--green)}
+.tok-key{color:#7fe6a3}.tok-str{color:#e8d27a}.tok-num{color:#f49b7a}.tok-bool{color:#88c0ff}.tok-null{color:var(--muted)}.tok-new{background:rgba(74,222,128,.16);border-radius:2px}
+.tok-c{color:#6a6a6a}
+
+.pipe-controls{display:flex;gap:.6rem;align-items:center;margin-top:1.6rem;flex-wrap:wrap}
+.btn{font-family:var(--mono);font-size:12px;letter-spacing:.05em;text-transform:uppercase;background:#0d0d0d;color:var(--fg);border:1px solid var(--line);border-radius:5px;padding:.55rem .9rem;cursor:pointer;transition:border-color .2s,color .2s}
+.btn:hover{border-color:var(--green);color:var(--green)}
+.btn[aria-pressed="true"]{border-color:var(--green);color:var(--green)}
+.hint{font-size:11px;color:var(--muted)}
+
+/* benchmark bars */
+.bench{border:1px solid var(--line);border-radius:6px;padding:1.5rem;margin-top:1.6rem;background:#0c0c0c}
+.bench .bh{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:1.2rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
+.benchrow{display:grid;grid-template-columns:170px 1fr 78px;align-items:center;gap:.8rem;margin-bottom:.85rem;font-size:12px}
+.benchrow .bl{color:#cfcfcf;text-align:right}
+.benchrow .bl small{display:block;color:var(--muted);font-size:10px}
+.benchrow .bt{position:relative;height:20px;background:#141414;border-radius:4px;overflow:hidden}
+.benchrow .bf{position:absolute;left:0;top:0;height:100%;border-radius:4px}
+.benchrow .bf.model{background:linear-gradient(90deg,var(--green-dim),var(--green))}
+.benchrow .bf.blend{background:linear-gradient(90deg,#163a2a,#34d399)}
+.benchrow .bf.bookf{background:linear-gradient(90deg,#3a1f30,var(--book))}
+.benchrow .bf.wc{background:linear-gradient(90deg,#3a281c,var(--orange))}
+.benchrow .bf.naive{background:linear-gradient(90deg,#2a2a2a,#666)}
+.benchrow .bv{font-weight:700;text-align:left;color:var(--green)}
+.benchrow .bv.bookv{color:var(--book)}
+.benchrow .bv.wcv{color:var(--orange)}
+.benchrow .bv.naivev{color:#9a9a9a}
+.bench .note{font-size:11px;color:#8d8d8d;margin-top:1rem;line-height:1.6}
+.bench .note b{color:#cfcfcf}
+
+/* ---- reel production stack (signature animation) ---- */
+.factory-section{background:radial-gradient(900px 380px at 50% -10%,rgba(244,114,182,.06),transparent)}
+.factory{border:1px solid var(--line);border-radius:8px;background:#0b0b0b;margin-top:2.2rem;overflow:hidden}
+.factory .fh{border-bottom:1px solid var(--line);padding:.7rem 1rem;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
+.factory .fh b{color:var(--book)}
+/* assembly-line act rail */
+.assembly{display:flex;border-bottom:1px solid var(--line);background:#0c0c0c}
+.actcell{flex:1 1 0;padding:.7rem .8rem;border-right:1px solid var(--line);position:relative;transition:background .4s;cursor:pointer}
+.actcell:last-child{border-right:none}
+.actcell.on{background:rgba(244,114,182,.07)}
+.actcell .an{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.actcell.on .an{color:var(--book)}
+.actcell .at{font-size:12px;font-weight:700;color:#cfcfcf;margin-top:.2rem}
+.actcell.on .at{color:var(--book)}
+.actcell .ad{position:absolute;left:0;bottom:0;height:2px;width:0;background:var(--book);transition:width .2s linear}
+.fstage{display:grid;grid-template-columns:210px 1fr;gap:0;align-items:stretch}
+.fsource{border-right:1px solid var(--line);padding:1.2rem 1rem;background:#0c0c0c;font-size:11.5px;line-height:1.7}
+.fsource .sk{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:.7rem}
+.fsource .srow{display:flex;gap:.5rem;align-items:baseline;margin-bottom:.5rem;opacity:.35;transition:opacity .4s}
+.fsource .srow.lit{opacity:1}
+.fsource .srow .tag{color:var(--book);font-size:9.5px;border:1px solid #3a1f30;border-radius:3px;padding:0 .3rem;flex:0 0 auto}
+.fsource .srow .v{color:var(--green);font-weight:700}
+.fsource .srow .v.bk{color:var(--book)}
+.fstageview{padding:1.4rem 1.2rem;position:relative;min-height:360px;display:flex;flex-direction:column}
+.flabel{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:1rem;display:flex;gap:.7rem;align-items:center;flex-wrap:wrap}
+.flabel .fnum{color:var(--book);font-weight:700}
+.flabel .ftime{margin-left:auto;color:var(--book);font-size:10.5px}
+.fcanvas{flex:1;display:flex;align-items:center;justify-content:center;position:relative}
+
+/* the reel "phone" preview frame */
+.phone{position:relative;width:158px;aspect-ratio:1080/1920;background:#0d0d0d;border:1px solid #2a2a2a;border-radius:12px;overflow:hidden;box-shadow:0 0 0 5px #060606,0 14px 40px rgba(0,0,0,.5)}
+.phone .pdim{position:absolute;bottom:5px;right:6px;font-size:8px;color:#5a5a5a;letter-spacing:.05em;z-index:5}
+/* VLM clip scan */
+.clipscan{position:absolute;inset:0;background:linear-gradient(135deg,#13202b,#0d1318)}
+.clipscan .bbox{position:absolute;border:2px solid var(--book);border-radius:3px;box-shadow:0 0 12px rgba(244,114,182,.5);opacity:0;transition:opacity .4s,left .8s cubic-bezier(.4,0,.2,1),top .8s cubic-bezier(.4,0,.2,1),width .8s,height .8s}
+.clipscan.go .bbox{opacity:1}
+.clipscan .blabel{position:absolute;font-size:7px;color:var(--book);background:#1a0e15;border:1px solid #3a1f30;border-radius:3px;padding:0 .25rem;transform:translateY(-110%)}
+.clipscan .scanline{position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--book),transparent);opacity:.7}
+.clipscan.go .scanline{animation:scanmove 1.8s ease-in-out infinite}
+@keyframes scanmove{0%,100%{top:6%}50%{top:90%}}
+.clipscan .net{position:absolute;left:8%;top:24%;width:24%;height:30%;border:1px solid rgba(255,255,255,.18);background:repeating-linear-gradient(0deg,transparent,transparent 5px,rgba(255,255,255,.07) 5px,rgba(255,255,255,.07) 6px),repeating-linear-gradient(90deg,transparent,transparent 5px,rgba(255,255,255,.07) 5px,rgba(255,255,255,.07) 6px)}
+/* reframe focus crop */
+.reframe{position:absolute;inset:0;background:linear-gradient(160deg,#16271f,#0d1712)}
+.reframe .pitch{position:absolute;inset:0;background:repeating-linear-gradient(90deg,#16271f,#16271f 18px,#13211b 18px,#13211b 36px)}
+.reframe .ball{position:absolute;width:12px;height:12px;border-radius:50%;background:#f5f5f5;box-shadow:0 0 8px rgba(255,255,255,.6);top:50%;left:20%;transition:left 1.2s cubic-bezier(.5,0,.3,1),top 1.2s cubic-bezier(.5,0,.3,1)}
+.reframe .crop{position:absolute;top:50%;left:20%;width:96px;height:160px;border:2px solid var(--green);border-radius:6px;box-shadow:0 0 0 999px rgba(0,0,0,.45);transform:translate(-50%,-50%);transition:left 1.2s cubic-bezier(.5,0,.3,1),top 1.2s cubic-bezier(.5,0,.3,1)}
+.reframe .ftrack{position:absolute;bottom:6px;left:6px;font-size:7px;color:var(--green);font-weight:700}
+.reframe.go .ball{left:74%;top:38%}
+.reframe.go .crop{left:74%;top:38%}
+/* waveform / audio mix */
+.mixstack{width:100%;display:flex;flex-direction:column;gap:.55rem;padding:.4rem 0}
+.mixlane{display:grid;grid-template-columns:54px 1fr 34px;align-items:center;gap:.5rem}
+.mixlane .ml{font-size:8.5px;letter-spacing:.04em;color:#9aa39d;text-align:right;text-transform:uppercase}
+.mixlane .mt{height:22px;background:#141414;border-radius:3px;overflow:hidden;display:flex;align-items:center;gap:2px;padding:0 3px}
+.mixlane .mt span{flex:1;background:linear-gradient(180deg,var(--green),#1c3a26);border-radius:2px;height:30%}
+.mixlane.bed .mt span{background:linear-gradient(180deg,#88c0ff,#1a2c40)}
+.mixlane.sfx .mt span{background:linear-gradient(180deg,#f49b7a,#3a281c)}
+.mixlane.go .mt span{animation:mixbeat 1.2s ease-in-out infinite}
+@keyframes mixbeat{0%,100%{height:14%}50%{height:var(--h,70%)}}
+.mixlane .mv{font-size:8px;color:var(--green);font-weight:700;text-align:left}
+.mixlane.bed .mv{color:var(--blue)}.mixlane.sfx .mv{color:var(--orange)}
+.lufs{text-align:center;font-size:9.5px;color:var(--green);margin-top:.6rem;letter-spacing:.04em}
+.lufs b{color:#cfcfcf}
+/* motion graphics stamp */
+.gfx{position:relative;width:200px;height:160px;display:flex;align-items:center;justify-content:center}
+.stamp{font-size:2rem;font-weight:800;letter-spacing:.04em;border:3px solid var(--green);color:var(--green);padding:.3rem 1rem;border-radius:8px;transform:rotate(-9deg) scale(.4);opacity:0;text-transform:uppercase}
+.stamp.miss{border-color:var(--book);color:var(--book)}
+.gfx.go .stamp{animation:stampin .6s cubic-bezier(.34,1.56,.5,1) forwards}
+@keyframes stampin{0%{transform:rotate(-9deg) scale(1.6);opacity:0}60%{transform:rotate(-9deg) scale(.92);opacity:1}100%{transform:rotate(-9deg) scale(1);opacity:1}}
+.receipt{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font-size:9px;color:#9aa39d;white-space:nowrap;border-top:1px dashed #2a2a2a;padding-top:.4rem;opacity:0;transition:opacity .5s .4s}
+.gfx.go .receipt{opacity:1}
+.receipt b{color:var(--green)}
+.receipt b.bk{color:var(--book)}
+/* QA gate checklist */
+.qastack{width:100%;max-width:300px;display:flex;flex-direction:column;gap:.5rem}
+.qarow{display:flex;gap:.6rem;align-items:center;font-size:11px;color:#9aa39d;opacity:.3;transition:opacity .35s;border:1px solid #1f1f1f;border-radius:5px;padding:.45rem .6rem;background:#0d0d0d}
+.qarow.on{opacity:1;border-color:#33433a}
+.qarow .qk{width:16px;height:16px;border-radius:4px;border:1px solid #33433a;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--green)}
+.qarow.on .qk{background:rgba(74,222,128,.12)}
+.qarow b{color:#cfcfcf}
+.qarow .qx{margin-left:auto;font-size:8.5px;color:#6a6a6a}
+.fstageview .fcaption{font-size:10.5px;color:#9aa39d;margin-top:1rem;line-height:1.55;border-top:1px dashed #242424;padding-top:.8rem}
+.fstageview .fcaption b{color:var(--book)}
+.fstageview .fcaption code{color:#cfeede}
+.factory-rail{display:flex;flex-wrap:wrap;gap:.45rem;border-top:1px solid var(--line);padding:.9rem 1rem;background:#0c0c0c}
+.factory-rail .fchip{font-size:11px;letter-spacing:.04em;border:1px solid var(--line);border-radius:20px;padding:.35rem .75rem;color:#bdbdbd;cursor:pointer;transition:.25s;white-space:nowrap}
+.factory-rail .fchip:hover{border-color:#5a3247}
+.factory-rail .fchip.on{border-color:var(--book);color:var(--book);background:rgba(244,114,182,.07)}
+
+/* the license-discipline / barred tools strip */
+.bars{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1.8rem}
+.barbox{border:1px solid var(--line);border-radius:8px;padding:1.2rem 1.3rem;background:#0c0c0c}
+.barbox.ship{border-left:2px solid var(--green)}
+.barbox.barred{border-left:2px solid #5a3247}
+.barbox .bk{font-size:10px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:.8rem}
+.barbox.ship .bk{color:var(--green)}.barbox.barred .bk{color:var(--book)}
+.barbox ul{margin:0;padding:0;list-style:none;font-size:.84rem;line-height:1.5}
+.barbox li{display:flex;gap:.5rem;align-items:baseline;margin-bottom:.6rem;color:#b3b3b3}
+.barbox li:last-child{margin-bottom:0}
+.barbox li .lic{font-size:9px;border:1px solid #2a2a2a;border-radius:3px;padding:0 .3rem;color:#9a9a9a;flex:0 0 auto;white-space:nowrap}
+.barbox.ship li .lic{border-color:#33433a;color:var(--green)}
+.barbox.barred li .lic{border-color:#5a3247;color:var(--book)}
+.barbox li b{color:#cfcfcf}
+
+/* gate chips (provenance) */
+.gates{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1.6rem}
+.gate{font-size:11px;border:1px solid #2a2a2a;border-radius:5px;padding:.5rem .8rem;color:#bdbdbd;background:#0d0d0d}
+.gate b{color:var(--book)}
+
+/* ---- optimize / data platform ---- */
+.optgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:1rem;margin-top:2rem}
+.opt{border:1px solid var(--line);border-radius:6px;padding:1.3rem;background:#0d0d0d}
+.opt .ok{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--green);margin-bottom:.6rem}
+.opt h3{font-size:1rem;margin:0 0 .55rem}
+.opt p{margin:0;font-size:.84rem;color:#b3b3b3;line-height:1.55}
+.opt p code{font-size:.9em}
+.opt .big{font-size:1.5rem;font-weight:700;color:var(--green);display:block;margin-bottom:.3rem;line-height:1}
+
+/* ---- ship (the reel) ---- */
+.reels-shipped{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;margin-top:2rem}
+.reelcard{border:1px solid var(--line);border-radius:8px;padding:1.2rem 1.2rem 1.3rem;background:#0d0d0d;position:relative}
+.reelcard.live{border-color:#33433a}
+.reelcard .rstatus{display:inline-flex;align-items:center;gap:.35rem;font-size:9px;letter-spacing:.12em;text-transform:uppercase;border-radius:20px;padding:.15rem .55rem;margin-bottom:.7rem}
+.reelcard .rstatus.live{color:var(--green);border:1px solid var(--green)}
+.reelcard .rstatus.pub{color:var(--blue);border:1px solid #1d3550}
+.reelcard .rstatus.hit{color:var(--book);border:1px solid #3a1f30}
+.reelcard .rstatus .rd{width:6px;height:6px;border-radius:50%;background:var(--green);animation:igpulse 1.8s ease-in-out infinite}
+.reelcard h3{font-size:1rem;margin:0 0 .5rem}
+.reelcard p{margin:0;font-size:.82rem;color:#b3b3b3;line-height:1.5}
+.reelcard p code{font-size:.86em;color:#9aa39d}
+.reelcard p b{color:var(--fg)}
+
+.shiprow{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:2rem}
+.shipcard{border:1px solid var(--line);border-radius:6px;padding:1.4rem;background:#0d0d0d}
+.shipcard h3{font-size:1.05rem;margin:0 0 .8rem}
+.shipcard h3 .gr{color:var(--green)}
+.shipcard ul{margin:0;padding-left:1.1rem;font-size:.86rem;color:#b3b3b3;line-height:1.7}
+.shipcard ul b{color:var(--fg)}
+.shipcard code{font-size:.88em}
+.handle{display:inline-block;border:1px solid var(--green);color:var(--green);border-radius:5px;padding:.3rem .7rem;font-size:.9rem;font-weight:700;margin-bottom:1rem}
+
+/* ---- live instagram proof embed (framed screenshot) ---- */
+.ig-embed{display:block;max-width:760px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#0d0d0d;text-decoration:none;color:var(--fg);margin:.4rem 0 1.4rem;box-shadow:0 8px 30px rgba(0,0,0,.4);transition:border-color .15s ease,transform .15s ease,box-shadow .15s ease}
+.ig-embed:hover,.ig-embed:focus-visible{border-color:var(--green);transform:translateY(-2px);box-shadow:0 12px 38px rgba(74,222,128,.12);outline:none}
+.ig-bar{display:flex;align-items:center;gap:.7rem;padding:.55rem .85rem;background:#151515;border-bottom:1px solid var(--line)}
+.ig-dots{display:inline-flex;gap:6px;flex:0 0 auto}
+.ig-dots i{width:11px;height:11px;border-radius:50%;background:#3a3a3a}
+.ig-url{flex:1 1 auto;min-width:0;font-size:.78rem;color:#9a9a9a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ig-url b{color:#cfcfcf;font-weight:600}
+.ig-live{display:inline-flex;align-items:center;gap:.35rem;font-size:.64rem;letter-spacing:.12em;color:var(--green);border:1px solid var(--green);border-radius:20px;padding:.1rem .5rem;text-transform:uppercase;flex:0 0 auto}
+.ig-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:igpulse 1.8s ease-in-out infinite}
+@keyframes igpulse{0%,100%{opacity:1}50%{opacity:.25}}
+.ig-shot{display:block;width:100%;height:auto}
+.ig-foot{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding:.7rem .95rem;border-top:1px solid var(--line);background:#101010}
+.ig-foot-name{font-size:.82rem;color:#b3b3b3}
+.ig-foot-name b{color:var(--green)}
+.ig-cta{border:1px solid var(--green);color:var(--green);border-radius:6px;padding:.45rem .8rem;font-size:.8rem;font-weight:700;white-space:nowrap}
+.ig-embed:hover .ig-cta,.ig-embed:focus-visible .ig-cta{background:var(--green);color:#06210f}
+.ig-cap{font-size:.78rem;color:#8a8a8a;margin:.1rem 0 1.4rem;max-width:760px}
+@media (prefers-reduced-motion:reduce){.ig-dot{animation:none}.ig-embed{transition:none}.ig-embed:hover,.ig-embed:focus-visible{transform:none}}
+
+/* ---- compliance posture ---- */
+.compliance-section{background:radial-gradient(900px 380px at 50% -10%,rgba(136,192,255,.045),transparent)}
+.compgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:1rem;margin-top:2rem}
+.compcard{border:1px solid var(--line);border-left:2px solid var(--blue);border-radius:8px;padding:1.3rem;background:#0c0d0f}
+.compcard .ck{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--blue);margin-bottom:.6rem}
+.compcard h3{font-size:1rem;margin:0 0 .55rem}
+.compcard p{margin:0;font-size:.84rem;color:#b3b3b3;line-height:1.55}
+.compcard p b{color:var(--fg)}
+.compcard p code{color:#9ecbff;font-size:.9em}
+
+/* ---- proof ---- */
+.proofgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-top:1rem}
+.proofgrid .p{padding:1.1rem 1rem;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.proofgrid .p .n{font-size:1.5rem;font-weight:700;color:var(--green);line-height:1}
+.proofgrid .p .n.bk{color:var(--book)}
+.proofgrid .p .l{font-size:10.5px;letter-spacing:.05em;color:var(--muted);text-transform:uppercase;margin-top:.45rem;line-height:1.4}
+
+.codeblock{border:1px solid var(--line);border-radius:6px;background:var(--code-bg);overflow:hidden;margin-top:1.6rem}
+.codeblock .ch{border-bottom:1px solid var(--line);padding:.55rem .9rem;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.codeblock pre{margin:0;padding:1rem .95rem;overflow-x:auto;font-size:12.5px;line-height:1.65;color:var(--code-fg)}
+.com{color:#6a6a6a}.kw{color:#88c0ff}.fn{color:#7fe6a3}.s{color:#e8d27a}.nu2{color:#f49b7a}.de{color:#c9a9ff}
+
+/* ---- thesis ---- */
+.thesis{text-align:center;padding:3rem 0}
+.thesis .big{font-size:clamp(1.3rem,3.4vw,2rem);max-width:32ch;margin:0 auto 1.4rem;line-height:1.3}
+.thesis .big .gr{color:var(--green)}
+.thesis .big .pk{color:var(--book)}
+.thesis p{color:#9a9a9a;max-width:62ch;margin:0 auto;font-size:.95rem}
+
+.disclaimer{font-size:11px;color:#6e6e6e;margin-top:1.6rem;max-width:var(--measure);line-height:1.6}
+footer{padding:2.6rem 0 3.4rem}
+footer .wrap{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+
+@media(max-width:880px){
+  .inspector{grid-template-columns:1fr}
+  .archgrid,.optgrid,.compgrid{grid-template-columns:1fr}
+  .shiprow,.pivot-cols,.bars{grid-template-columns:1fr}
+  .benchrow{grid-template-columns:120px 1fr 64px}
+  .fstage{grid-template-columns:1fr}
+  .fsource{border-right:none;border-bottom:1px solid var(--line)}
+  .topnav .acts{display:none}
+  .squads,.arms{grid-template-columns:1fr}
+  .assembly{flex-wrap:wrap}
+  .actcell{flex:1 1 45%}
+}
+@media(prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+  .flow .packet{display:none}
+  .squad{opacity:1!important}
+  .tchip{opacity:1!important;transform:none!important}
+  .org-trunk .tline.flow{stroke-dasharray:none;animation:none}
+  .clipscan.go .bbox,.gfx.go .stamp,.gfx.go .receipt{opacity:1!important}
+  .qarow{opacity:1!important}
+  .mixlane .mt span{height:55%!important}
+}
+/* ---- validation / independent-eval block ---- */
+.valid{border:1px solid var(--green);border-radius:10px;background:linear-gradient(180deg,#0c130d,#0d0d0d);padding:1.5rem 1.7rem;margin:.6rem 0 .4rem;position:relative}
+.valid::before{content:"“";position:absolute;top:-.3rem;left:.7rem;font-size:3.2rem;color:var(--green);opacity:.4;font-family:Georgia,serif}
+.valid .vk{font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--green);margin:0 0 .7rem}
+.valid blockquote{margin:0;font-size:1.18rem;line-height:1.5;color:var(--fg);font-weight:600}
+.valid blockquote .gr{color:var(--green)}
+.valid .vsub{margin:.9rem 0 0;font-size:.86rem;color:#b3b3b3;line-height:1.6}
+.valid .vsub b{color:var(--fg)}
+.valid .vrow{display:flex;flex-wrap:wrap;gap:.5rem;margin:.9rem 0 0}
+.valid .vchip{font-size:.72rem;border:1px solid var(--line);border-radius:5px;padding:.25rem .6rem;color:#cfcfcf}
+.valid .vchip b{color:var(--green)}
+.valid .vcite{display:block;margin:1rem 0 0;font-size:.8rem;color:#9a9a9a}
+.valid .vcite a{color:var(--green);text-decoration:none}
+.valid .vcite a:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+
+<nav class="topnav">
+  <div class="wrap">
+    <div class="brand"><a href="/" style="text-decoration:none;color:inherit">DEEPESH<span class="dot">.</span></a></div>
+    <div class="acts">
+      <a href="#pivot">the pivot</a><a href="#org">the org</a><a href="#brain">the brain</a><a href="#reel">the reel</a><a href="#ship">ship</a><a href="#compliance">compliance</a>
+    </div>
+    <div class="lens">paul — engineering deep-dive</div>
+  </div>
+</nav>
+
+<!-- ============ HERO ============ -->
+<header class="hero">
+  <div class="wrap">
+    <p class="tag">// Project → Product · paul · "Football by Paul" · solo, AI-assisted</p>
+    <h1>Paul is a <span class="gr">data-backed AI football commentator</span>.</h1>
+    <p class="lead">A calibrated ML model makes honest predictions; the predictions become the <b>spine of a story</b>; and <b>"Football by Paul"</b> ships those stories as <b>~1-minute, fully-produced highlight reels</b> to a live Instagram channel — <a href="#ship" style="color:var(--green)">@_paultheoctopus</a>. The model is still the brain, but it's <b>one act now — the reel is the product.</b> Built &amp; run end-to-end by a <a href="#org" style="color:var(--green)">35-agent AI org I designed</a>, solo, on one Apple-Silicon Mac, at ~$0 running cost.</p>
+    <div class="metricbar">
+      <div class="m"><div class="n">35</div><div class="l">scoped agents · 5 functions · one org</div></div>
+      <div class="m"><div class="n">2 live</div><div class="l">reels published · @_paultheoctopus · +1 shipping</div></div>
+      <div class="m"><div class="n">~$0</div><div class="l">running cost · one Mac · local-first</div></div>
+      <div class="m"><div class="n">0.1657</div><div class="l">model mean RPS · ECE 0.0290</div></div>
+    </div>
+
+    <div class="actflow">
+      <a class="ac" href="#brain"><b>01</b>FORECAST</a><span class="sep">→</span>
+      <a class="ac" href="#reel"><b>02</b>STORY</a><span class="sep">→</span>
+      <a class="ac" href="#reel"><b>03</b>PRODUCTION</a><span class="sep">→</span>
+      <a class="ac" href="#ship"><b>04</b>PUBLISH</a>
+    </div>
+  </div>
+</header>
+
+<!-- ============ THE PIVOT ============ -->
+<section id="pivot" class="pivot-section">
+  <div class="wrap">
+    <p class="sec-k"><span class="act">// The pivot</span> &nbsp;From a prediction product to a reel channel</p>
+    <h2 class="sec-h">I shipped a product, then <span class="pk">deliberately closed it</span> — and rebuilt around the reel.</h2>
+    <p class="prose">The first build was a prediction <b>web app</b>: a game, a global + private-league leaderboard, a waitlist. It worked. But the better product was hiding inside it: the forecast is a <b>story hook</b>, not a dashboard. So at S29 the call was made (a standing CPO decision) to <b>build nothing further on the consumer-product side</b>. The picks game, scoring, private leagues and waitlist were closed. The model, the serving cache and the site stay — but they are now <b>infrastructure that feeds Instagram content</b>, not the product. The product is the reel.</p>
+
+    <div class="pivot-cols">
+      <div class="pivot-col was">
+        <p class="pk">Was · pre-pivot (S26–S28)</p>
+        <h3>A prediction web product</h3>
+        <ul>
+          <li>prediction game + bracket UI</li>
+          <li>global &amp; private-league leaderboard</li>
+          <li>waitlist + soft-launch funnel</li>
+          <li>honest-uncertainty UI as the surface</li>
+        </ul>
+      </div>
+      <div class="pivot-col now">
+        <p class="pk">Now · post-pivot (S32 → S34)</p>
+        <h3>A data-backed storyteller</h3>
+        <ul>
+          <li>the <b>narration is the spine</b>; video is cut to it</li>
+          <li>model + cache + site = <b>infrastructure</b> feeding IG</li>
+          <li>output is a <b>reel on a live channel</b>, not a signup</li>
+          <li>the <b>receipt</b> — what Paul called — is the story</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="pivot-arrow">↓ the named format the pipeline now produces ↓</div>
+
+    <div class="formatcard">
+      <p class="fk">The product, named (S33)</p>
+      <h3>"<span class="pk">Football by Paul</span>" — a ~1-minute AI-commentator highlight reel.</h3>
+      <div class="formatspecs">
+        <div class="fs"><div class="v">~58–62s</div><div class="k">runtime · goals×4s + ≥15s buildup ±5</div></div>
+        <div class="fs"><div class="v">≥4s</div><div class="k">every goal · scorer + assist reported</div></div>
+        <div class="fs"><div class="v">the receipt</div><div class="k">Paul called the match beforehand</div></div>
+        <div class="fs"><div class="v">honest miss</div><div class="k">a feature, not hidden</div></div>
+      </div>
+      <p>Paul's edge is the <b>receipt</b>: he called the match before kickoff, so each reel is a story about what he got right — and, on-brand, what he got <span class="miss">wrong</span>. <i>"I had Ecuador at 54% to win — they lost."</i> The monster MISS is the content hook. Not a recap-highlights channel that happens to have a voiceover; the forecast is the through-line and the footage is cut to it.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ THE ORG ============ -->
+<section id="org" class="org-section">
+  <div class="wrap">
+    <p class="sec-k"><span class="act">// The org</span> &nbsp;Who actually builds &amp; runs paul</p>
+    <h2 class="sec-h">I don't just write code — I <span class="gr">architect &amp; direct an AI org</span> of 35 scoped agents.</h2>
+    <p class="prose">This is the spine under the whole pipeline. paul is built and operated by a <b>35-agent org I designed</b> across <b>five functions</b>, not three — the reel pivot required an entire video-production crew. A <b>CTO agent</b> directs the engineers; two content orchestrators (Thalberg, Wieden) and a policy lead (Lessig) form sub-teams. The differentiator isn't "I used AI" — it's the <b>design</b>: every agent is a named persona with one job, its own context, and a <b>least-privilege tool grant</b>. Build agents can't browse the web; only research &amp; policy get web; only leads hold <code>TeamCreate</code>. Scoped roles + orchestration is what turns one engineer into a shipping org.</p>
+
+    <div class="org-callout">
+      <span class="ci">⛬</span>
+      <p><b>Least-privilege by role.</b> Each agent sees only the tools its job needs. Build agents get <code>Read/Write/Edit/Bash</code> but <b>no web</b> (they ship code, not browse). The research arms &amp; Policy Crew add <code>WebSearch/WebFetch</code> (they research real tech, distribution &amp; policy). Only leads hold <code>TeamCreate/TeamDelete</code> — they form sub-teams; workers can't. The tool surface <em>is</em> the org's blast-radius boundary.</p>
+    </div>
+
+    <div class="orgchart" id="orgchart">
+      <div class="cto-node" id="ctoNode">
+        <div class="role">Orchestration · cto + 3 leads</div>
+        <h3><span class="who">CTO agent</span> — owns architecture, ADRs/TRDs &amp; delivery</h3>
+        <p>Directs the engineers; CC-00 Thalberg (production-lead) &amp; CC-13 Wieden (producer-lead) drive the content pipelines; PC-00 Lessig forms the arms-length clearance team. Dispatches → functions light up in turn.</p>
+        <div class="toolchips" data-tools="Read|Write|Edit|Bash|Grep|Glob|WebSearch:web|WebFetch:web|SendMessage|TeamCreate:team|TeamDelete:team"></div>
+      </div>
+
+      <div class="org-trunk">
+        <svg viewBox="0 0 920 54" aria-hidden="true">
+          <defs>
+            <linearGradient id="g-lit2" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#1c3a26"/><stop offset="1" stop-color="#4ade80"/>
+            </linearGradient>
+          </defs>
+          <path class="tline trunk-main" d="M460,2 V20"/>
+          <path class="tline trunk-l" id="trunkE" d="M460,20 H160 V52"/>
+          <path class="tline trunk-c" id="trunkC" d="M460,20 V52"/>
+          <path class="tline trunk-r" id="trunkP" d="M460,20 H760 V52"/>
+        </svg>
+      </div>
+
+      <div class="squads">
+        <!-- ENGINEERS -->
+        <div class="squad eng" id="sq-eng">
+          <div class="sh"><span class="sname">Engineers</span><span class="scount">5 · build the brain</span></div>
+          <p class="ssub">Named founding engineers, scoped to ship code — no web. Each owns one slab of the system.</p>
+          <div class="agentcard" data-fire="0">
+            <div class="ah"><span class="persona">Ada</span><span class="slug">eng-01-ml-modeling</span></div>
+            <span class="arole">the calibrated prediction model — "is this number honest?"</span>
+            <div class="atools" data-tools="Read|Write|Edit|Bash|Grep|Glob|SendMessage"></div>
+          </div>
+          <div class="agentcard" data-fire="1">
+            <div class="ah"><span class="persona">Hopper</span><span class="slug">eng-02-data-platform</span></div>
+            <span class="arole">the lake + point-in-time correctness — no future data reaches the model</span>
+            <div class="atools" data-tools="Read|Write|Edit|Bash|Grep|Glob|SendMessage"></div>
+          </div>
+          <div class="agentcard" data-fire="2">
+            <div class="ah"><span class="persona">Cerf</span><span class="slug">eng-03-backend-serving</span></div>
+            <span class="arole">predictions API + scheduled scoring + persisted audit</span>
+            <div class="atools" data-tools="Read|Write|Edit|Bash|Grep|Glob|SendMessage"></div>
+          </div>
+          <div class="agentcard" data-fire="3">
+            <div class="ah"><span class="persona">Lin</span><span class="slug">eng-04-product-frontend</span></div>
+            <span class="arole">the site that now serves content infra, not a game</span>
+            <div class="atools" data-tools="Read|Write|Edit|Bash|Grep|Glob|SendMessage"></div>
+          </div>
+          <div class="agentcard" data-fire="4">
+            <div class="ah"><span class="persona">Kelsey</span><span class="slug">eng-05-mlops-sre</span></div>
+            <span class="arole">CI/CD, registry, drift, rollback — "reproducible by infra, not willpower"</span>
+            <div class="atools" data-tools="Read|Write|Edit|Bash|Grep|Glob|SendMessage"></div>
+          </div>
+        </div>
+
+        <!-- CONTENT CREW -->
+        <div class="squad cc" id="sq-cc">
+          <div class="sh"><span class="sname">Content Crew</span><span class="scount">21 · CC-00…CC-20 · the reel</span></div>
+          <p class="ssub">The reel's makers. Two leads hold Team* and form sub-teams; the rest are scoped specialists across composition, footage, script/audio &amp; motion-graphics.</p>
+          <div class="agentcard" data-fire="0">
+            <div class="ah"><span class="persona">Thalberg</span><span class="slug">cc-00-production-lead</span></div>
+            <span class="arole">production-lead — forms the make sub-team</span>
+            <div class="atools" data-tools="Read|Write|Edit|Bash|Grep|Glob|SendMessage|TeamCreate:team|TeamDelete:team"></div>
+          </div>
+          <div class="agentcard" data-fire="1">
+            <div class="ah"><span class="persona">Fong</span><span class="slug">cc-17-animation-director</span><span class="nu">new</span></div>
+            <span class="arole">animation director — owns "the feel" of the reel's motion</span>
+            <div class="atools" data-tools="Read|Write|Edit|Bash|Grep|Glob|SendMessage"></div>
+          </div>
+          <div class="agentcard" data-fire="2">
+            <div class="ah"><span class="persona">Vertov</span><span class="slug">cc-19-vlm-clip-strategist</span><span class="nu">new</span></div>
+            <span class="arole">VLM clip strategist — finds the true strike for each story beat</span>
+            <div class="atools" data-tools="Read|Write|Edit|Bash|Grep|Glob|SendMessage"></div>
+          </div>
+          <div class="agentcard" data-fire="3">
+            <div class="ah"><span class="persona">Rydstrom</span><span class="slug">cc-20-audio-mixer</span><span class="nu">new</span></div>
+            <span class="arole">senior audio mixer — the continuous bed, SFX, master to -14 LUFS</span>
+            <div class="atools" data-tools="Read|Write|Edit|Bash|Grep|Glob|SendMessage"></div>
+          </div>
+          <div class="more"><b>+ 16 more</b> — Whitney <span class="slug">cc-16</span> graphics eng + Burns <span class="slug">cc-18</span> production director <b>(new)</b> · Catmull <span class="slug">cc-10</span> Remotion comp · Deming <span class="slug">cc-12</span> QA gates · Murch <span class="slug">cc-01</span> motion+render · Knuth <span class="slug">cc-08</span> moment-locator · Welles <span class="slug">cc-03</span> script+TTS · Annie/Bass/Prelinger/Reisz footage &amp; type · Wieden <span class="slug">cc-13</span> producer-lead · Abbott/Berger/Schoonmaker/Ogilvy/Reep social.</div>
+        </div>
+
+        <!-- POLICY CREW -->
+        <div class="squad pc" id="sq-pc">
+          <div class="sh"><span class="sname">Policy Crew</span><span class="scount">3 · clear the ship</span></div>
+          <p class="ssub">The arm's-length publish-clearance check — scoped <b>with web</b> to research real policy. "Not a rubber stamp, not legal counsel — tests the thesis."</p>
+          <div class="agentcard" data-fire="0">
+            <div class="ah"><span class="persona">Lessig</span><span class="slug">pc-00-policy-lead</span></div>
+            <span class="arole">policy-lead — owns the clearance verdict, forms the review sub-team</span>
+            <div class="atools" data-tools="Read|Write|Edit|Bash|Grep|Glob|WebSearch:web|WebFetch:web|SendMessage|TeamCreate:team|TeamDelete:team"></div>
+          </div>
+          <div class="agentcard" data-fire="1">
+            <div class="ah"><span class="persona">Gillespie</span><span class="slug">pc-01-platform-policy</span></div>
+            <span class="arole">what Meta/IG ToS actually say + enforcement risk</span>
+            <div class="atools" data-tools="Read|Write|Edit|Bash|Grep|Glob|WebSearch:web|WebFetch:web|SendMessage"></div>
+          </div>
+          <div class="agentcard" data-fire="2">
+            <div class="ah"><span class="persona">Leval</span><span class="slug">pc-02-fairuse-ip</span></div>
+            <span class="arole">fair-use / IP — four-factor + sports-highlight precedent</span>
+            <div class="atools" data-tools="Read|Write|Edit|Bash|Grep|Glob|WebSearch:web|WebFetch:web|SendMessage"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- the independent research/clearance arms -->
+      <div class="arms">
+        <div class="arm">
+          <div class="ak">Research arm · video-tech<span class="anu">new S28</span></div>
+          <h4>VR-01 Farid · VR-02 Li</h4>
+          <p><b>Farid:</b> video verification / forensics — better loop &amp; slideshow detection for the QA gates. <b>Li:</b> generative capability — TTS/voice control, video understanding, an agentic production toolchain.</p>
+        </div>
+        <div class="arm">
+          <div class="ak">Research arm · IG distribution<span class="anu">new S29</span></div>
+          <h4>ig-01 Wu · ig-02 Eyal · ig-03 Sharp</h4>
+          <p>3 independent analysts who report to the CPO, not the in-house crew. <b>Wu:</b> how IG distributes in 2026. <b>Eyal:</b> hooks &amp; formats. <b>Sharp:</b> cold-start cadence &amp; growth. They <i>test</i> the strategy.</p>
+        </div>
+        <div class="arm">
+          <div class="ak">Clearance arm · policy</div>
+          <h4>PC-00 Lessig · PC-01 Gillespie · PC-02 Leval</h4>
+          <p>The standing, arm's-length fair-use / platform-policy crew (see Compliance below) — tests publishability, doesn't rubber-stamp it.</p>
+        </div>
+      </div>
+
+      <div class="org-legend">
+        <span class="lg"><span class="sw build"></span> build tools (Read/Write/Edit/Bash…)</span>
+        <span class="lg"><span class="sw web"></span> <code style="color:var(--blue)">WebSearch/WebFetch</code> — research &amp; policy only</span>
+        <span class="lg"><span class="sw team"></span> <code style="color:var(--accent)">TeamCreate/TeamDelete</code> — leads only</span>
+        <span class="lg" style="margin-left:auto">CC-16…CC-20 = the new video-production capability the pivot required</span>
+      </div>
+    </div>
+
+    <div class="org-replay pipe-controls">
+      <button class="btn" id="orgPlay" aria-pressed="false">▶ Replay dispatch</button>
+      <span class="hint">CTO dispatches → functions light up in sequence → each agent's scoped tool-chips populate.</span>
+    </div>
+
+    <!-- independent evaluation: paul's org vs Block's Goose framework -->
+    <div class="valid">
+      <p class="vk">Independent evaluation · paul's org vs Block's Goose framework</p>
+      <blockquote>"Paul's orchestration and least-privilege design are actually <span class="gr">more sophisticated than vanilla Goose</span>. The 'tool surface is the blast-radius boundary' framing, leads-only TeamCreate, no-web build agents — that's a governance pattern Goose doesn't enforce out of the box."</blockquote>
+      <p class="vsub">From a head-to-head against <b>Goose</b> — Block's open-source agent framework (the Jack Dorsey project, 10k+ GitHub stars). On the two axes that matter for an agent org, paul scored higher:</p>
+      <div class="vrow">
+        <span class="vchip">tool scoping · paul <b>per-role least-privilege</b> vs Goose per-extension</span>
+        <span class="vchip">orchestration · paul <b>Strong</b> (CTO + leads + sub-teams) vs Goose <b>Weak</b></span>
+        <span class="vchip">verdict · <b>"the engineering is genuinely strong"</b></span>
+      </div>
+      <span class="vcite">— Claude (Anthropic), independent evaluation of <code>deepesh-engg.in/paul</code> against the Goose framework · <a href="https://claude.ai/share/e15b1313-af90-44a0-8414-b1f0c02c3cb9" target="_blank" rel="noopener noreferrer">full transcript →</a></span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ THE BRAIN (ML, animated) ============ -->
+<section id="brain" class="pipe-stage-section">
+  <div class="wrap">
+    <p class="sec-k"><span class="act">// Act 01 · FORECAST</span> &nbsp;The brain — the ML forecasting engine</p>
+    <h2 class="sec-h">A hybrid ensemble, <span class="gr">gated by calibration, not accuracy</span>.</h2>
+    <p class="prose">The model is still the foundation the stories stand on. It predicts H/D/A match outcomes and full tournament progression — two complementary halves, a <b>generative</b> Elo→Dixon-Coles goals model and a <b>discriminative</b> LightGBM classifier, blended, <b>calibrated</b> so a stated 60% means 60%, Monte-Carlo simulated for the bracket, then <b>graded by a CI eval gate</b>. Production is <code>paul-1.2.0-blend-gated+dc</code>. Watch one fixture flow through. <span class="hint">(This is now <b>one act</b> — the reel is the product.)</span></p>
+
+    <div class="pipe">
+      <div class="flowbox">
+        <svg class="flow" viewBox="0 0 960 360" role="img" aria-label="paul model pipeline: feature row flows through the Elo Dixon-Coles arm and the LightGBM arm into blend, calibration, tournament simulation, backtest, and the eval gate measured against the bookmaker reference">
+          <defs>
+            <linearGradient id="g-lit" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#1c3a26"/><stop offset="1" stop-color="#4ade80"/>
+            </linearGradient>
+            <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <path id="L0a" class="lane" d="M150,180 C180,180 180,96 220,96"/>
+          <path id="L0b" class="lane" d="M150,180 C180,180 180,264 220,264"/>
+          <path id="L1" class="lane" d="M360,96 H410"/>
+          <path id="L2a" class="lane" d="M550,96 C600,96 600,180 630,180"/>
+          <path id="L2b" class="lane" d="M360,264 C600,264 600,180 630,180"/>
+          <path id="L3" class="lane" d="M770,180 C800,180 800,96 250,96 250,40 250,40"/>
+          <path id="L4" class="lane" d="M390,40 C470,40 470,40 470,40"/>
+          <path id="L5" class="lane" d="M610,40 C720,40 720,40 760,40"/>
+          <path id="L6" class="lane book" d="M540,300 C540,200 540,90 540,72"/>
+
+          <g id="N_data"><rect class="node-box" x="20" y="148" width="130" height="64" rx="7"/>
+            <text class="nk" x="34" y="170">stage 01</text><text class="nt" x="34" y="188">feature row</text><text class="ns" x="34" y="203">pandera · leakage-safe</text></g>
+          <g id="N_elo"><rect class="node-box arm" x="220" y="68" width="140" height="56" rx="7"/>
+            <text class="nk" x="234" y="88">arm A · 02</text><text class="nt" x="234" y="106">Elo ratings</text><text class="ns" x="234" y="119">walk-forward · K 60/40/20</text></g>
+          <g id="N_dc"><rect class="node-box arm" x="410" y="68" width="140" height="56" rx="7"/>
+            <text class="nk" x="424" y="88">arm A · 03</text><text class="nt" x="424" y="106">Dixon-Coles</text><text class="ns" x="424" y="119">8×8 goal grid → H/D/A</text></g>
+          <g id="N_lgbm"><rect class="node-box arm" x="220" y="236" width="140" height="56" rx="7"/>
+            <text class="nk" x="234" y="256">arm B · 04</text><text class="nt" x="234" y="274">LightGBM</text><text class="ns" x="234" y="287">multiclass · 10 feats</text></g>
+          <g id="N_blend"><rect class="node-box" x="630" y="138" width="140" height="84" rx="7"/>
+            <text class="nk" x="644" y="158">stage 05</text><text class="nt" x="644" y="175">blend + cal.</text><text class="ns" x="644" y="189">0.40·L + 0.60·DC · gated</text>
+            <g transform="translate(648,196)">
+              <rect class="pbar" id="bar_h" x="0"  y="18" width="22" height="0" fill="#4ade80" rx="2"/>
+              <rect class="pbar" id="bar_d" x="30" y="18" width="22" height="0" fill="#88c0ff" rx="2"/>
+              <rect class="pbar" id="bar_a" x="60" y="18" width="22" height="0" fill="#f49b7a" rx="2"/>
+              <text class="ns" x="6"  y="30" font-size="8">H</text><text class="ns" x="36" y="30" font-size="8">D</text><text class="ns" x="66" y="30" font-size="8">A</text>
+            </g></g>
+          <g id="N_sim"><rect class="node-box" x="110" y="14" width="140" height="52" rx="7"/>
+            <text class="nk" x="124" y="33">stage 06</text><text class="nt" x="124" y="50">MC tournament</text><text class="ns" x="124" y="62">seeded · reproducible</text></g>
+          <g id="N_bt"><rect class="node-box" x="470" y="14" width="140" height="52" rx="7"/>
+            <text class="nk" x="484" y="33">stage 07</text><text class="nt" x="484" y="50">backtest</text><text class="ns" x="484" y="62">RPS · Brier · log-loss</text></g>
+          <g id="N_gate"><rect class="node-box" x="760" y="14" width="160" height="52" rx="7"/>
+            <text class="nk" x="774" y="33">stage 08 · CI</text><text class="nt" x="774" y="50">eval gate</text><text class="ns" x="774" y="62">ECE≤.05 · vs book · baselines</text></g>
+          <g id="N_book"><rect class="node-box book" x="470" y="298" width="160" height="50" rx="7"/>
+            <text class="nk book" x="484" y="317">reference band</text><text class="nt" x="484" y="334">de-vigged book</text><text class="ns" x="484" y="345">literature ~0.198–0.202</text></g>
+
+          <circle class="packet" id="packet" r="5" cx="-20" cy="-20"/>
+        </svg>
+      </div>
+
+      <div class="railchips" id="rail"></div>
+
+      <div class="inspector">
+        <div class="panel">
+          <div class="ph"><span id="panel-title">payload · FeatureRow</span><span class="live">live</span></div>
+          <pre id="json" aria-live="polite"></pre>
+        </div>
+        <div class="panel">
+          <div class="ph"><span>stage trace</span><span id="state-badge" style="color:var(--green)">FEATURES</span></div>
+          <div class="stagelog" id="log"></div>
+        </div>
+      </div>
+
+      <div class="pipe-controls">
+        <button class="btn" id="play" aria-pressed="true">⏸ Pause</button>
+        <button class="btn" id="step">Step →</button>
+        <span class="hint" id="autohint">Auto-advancing · click a stage to jump</span>
+      </div>
+    </div>
+
+    <!-- honest benchmark -->
+    <div class="bench">
+      <div class="bh"><span>Mean RPS — lower is better — time-ordered holdout</span><span>0.15 &nbsp;←better&nbsp; 0.34</span></div>
+      <div class="benchrow">
+        <div class="bl">blend-gated <small>production · 1.2.0+dc · ECE 0.0290</small></div>
+        <div class="bt"><div class="bf blend" data-rps="0.1657"></div></div><div class="bv">0.1657</div>
+      </div>
+      <div class="benchrow">
+        <div class="bl">prior ship <small>FIFA-incl, isotonic · n=1,146 · ECE 0.0306</small></div>
+        <div class="bt"><div class="bf model" data-rps="0.1688"></div></div><div class="bv">0.1688</div>
+      </div>
+      <div class="benchrow">
+        <div class="bl">de-vigged bookmaker <small>literature reference band</small></div>
+        <div class="bt"><div class="bf bookf" data-rps="0.20"></div></div><div class="bv bookv">~0.20</div>
+      </div>
+      <div class="benchrow">
+        <div class="bl">WC-finals retro <small>2014/18/22 · n=192 · top-pick 55.2%</small></div>
+        <div class="bt"><div class="bf wc" data-rps="0.2149"></div></div><div class="bv wcv">0.2149</div>
+      </div>
+      <div class="benchrow">
+        <div class="bl">uniform baseline <small>1/3 each — straw man</small></div>
+        <div class="bt"><div class="bf naive" data-rps="0.3333"></div></div><div class="bv naivev">0.333</div>
+      </div>
+      <div class="note">RPS scores the full ordered H/D/A distribution, not just the pick. <b>The honesty is the brand.</b> On the World-Cup-finals retro-backtest (n=192) the model is RPS <b>0.2149, top-pick 55.2%</b> — only <i>at par</i> with the crude elo-favourite at finals, with documented draw-blindness and favourite-overconfidence. That honesty <b>is also the engine of the content</b>: every monster MISS (Spain held 0-0 by Cabo Verde; Ecuador 54% favourites who lost) is a reel hook. The de-vigged bookmaker (~0.198–0.202 RPS) is a <b>literature reference band</b>, not a paired "beats-the-market" result — match-level odds aren't collected yet, so the gate's RPS-vs-market check is a documented <b>carve-out</b>. The live hard checks are <code>ECE ≤ 0.05</code> and absolute RPS.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ THE REEL PRODUCTION STACK (signature animation) ============ -->
+<section id="reel" class="factory-section">
+  <div class="wrap">
+    <p class="sec-k"><span class="act">// Act 02–03 · STORY → PRODUCTION</span> &nbsp;The reel production stack</p>
+    <h2 class="sec-h">From a forecast to a non-skippable reel — <span class="pk">the bulk of the work</span>.</h2>
+    <p class="prose">This is what the pivot required and where the org grew. A forecast becomes a <b>moment sheet</b> (which goals, the MISS angle), then a collaborative <b>script</b> (writer + audio + graphics), then a <b>produced reel</b>: the true strike found per beat, the frame auto-reframed onto the ball, a per-word-emphasis voiceover, a designed audio mix, motion-graphics, and a <b>"watch-the-pixels"</b> QA suite. Every tool below is real, license-cleared, and runs <b>$0 / local-first on the M4</b>. Step through the assembly line.</p>
+
+    <div class="factory">
+      <div class="fh"><span>FORECAST → STORY → PRODUCTION → PUBLISH · <b>the "Football by Paul" assembly line</b></span><span>fixture · Mexico 2-0 South Africa · exact-modal HIT</span></div>
+
+      <div class="assembly" id="assembly"></div>
+
+      <div class="fstage">
+        <div class="fsource">
+          <div class="sk">Moment sheet (the story spine)</div>
+          <div class="srow" data-s="0"><span class="tag">FX</span><span>called <span class="v">MX 2-0 · modal HIT</span></span></div>
+          <div class="srow" data-s="0"><span class="tag">FX</span><span>p_home <span class="v">61.4%</span></span></div>
+          <div class="srow" data-s="1"><span class="tag">G1</span><span>goal 1 <span class="v">scorer + assist</span></span></div>
+          <div class="srow" data-s="1"><span class="tag">G2</span><span>goal 2 <span class="v">≥4s each</span></span></div>
+          <div class="srow" data-s="2"><span class="tag">VO</span><span>register <span class="v bk">energetic→dry</span></span></div>
+          <div class="srow" data-s="2"><span class="tag">SRC</span><span>footage <span class="v">@fifa official</span></span></div>
+          <div class="srow" data-s="3"><span class="tag">RID</span><span>provenance <span class="v">run_id=23</span></span></div>
+          <p class="hint" style="margin-top:1rem;line-height:1.6">Every beat carries a <span style="color:var(--book)">source tag</span> into <code>sources.db</code> (<code>paul_sources</code>). Footage must be official, real strike→net — or the reel <b style="color:var(--book)">HOLDS</b>.</p>
+        </div>
+
+        <div class="fstageview">
+          <div class="flabel"><span class="fnum" id="f-num">01</span><span id="f-name">VLM clip selection — Qwen3-VL</span><span class="ftime" id="f-time">find the true strike</span></div>
+          <div class="fcanvas" id="fcanvas"></div>
+          <div class="fcaption" id="fcaption"></div>
+        </div>
+      </div>
+      <div class="factory-rail" id="frail"></div>
+    </div>
+
+    <!-- license discipline: ships vs barred -->
+    <div class="bars">
+      <div class="barbox ship">
+        <p class="bk">Ships · $0 / local / license-clean</p>
+        <ul>
+          <li><span class="lic">Apache-2.0</span><span><b>CosyVoice2</b> per-word-emphasis voice — local on M4 via MLX, clones Paul at 0.997, <code>&lt;strong&gt;</code> punch per word.</span></li>
+          <li><span class="lic">Apache</span><span><b>SAM2-MLX</b> seed+track (beats CSRT, self-recovers) for the ball-track auto-reframe.</span></li>
+          <li><span class="lic">MIT</span><span><b>WASB</b> ball detector (&lt;10px) → per-frame <code>focusX</code> into <code>reframe_focus.py</code>.</span></li>
+          <li><span class="lic">Qwen3-VL</span><span><b>VLM clip selection</b> — locates the footage window per story beat, honest about its goal/save/miss limit.</span></li>
+        </ul>
+      </div>
+      <div class="barbox barred">
+        <p class="bk">Barred on license — the discipline is the story</p>
+        <ul>
+          <li><span class="lic">non-comm.</span><span><b>Fish-Audio-S2</b> — same per-word capability as CosyVoice2, but non-commercial-licensed → can't ship.</span></li>
+          <li><span class="lic">AGPL</span><span><b>YOLO</b> ball detector — barred; WASB (MIT) takes its place.</span></li>
+          <li><span class="lic">non-comm.</span><span><b>CoTracker</b> — barred; SAM2-MLX takes its place.</span></li>
+          <li><span class="lic">posture</span><span>License-cleared tools only. Every substitution is documented — the bar is correctness, never lowered.</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="gates">
+      <div class="gate"><b>render_qa</b> loop-detector + freeze gate · no looped/reused clips, no freeze-frames, no slow-mo</div>
+      <div class="gate"><b>motion_check</b> real footage vs slideshow · proves it's match action, not stills</div>
+      <div class="gate"><b>validate_moment</b> strike-in-trim · a goal clip must contain the actual strike→net</div>
+      <div class="gate"><b>grammar gates</b> camouflage/legibility · harshness · numeric · G-C2 lexicon · FIFA-marks · loudnorm — CC-12 Deming</div>
+    </div>
+    <p class="hint" style="margin-top:1.4rem;line-height:1.7">A render is <b>not "done" on green gates</b>. The CPO once caught a <i>looped</i> reel that passed every metric and a source-grep test — so the QA stack verifies on <b style="color:var(--book)">frames, not gates</b>.</p>
+
+    <p class="sec-k" style="margin-top:2rem"><span class="act">// Optimize</span> &nbsp;Built for ~$0 and engineered to stay there — cost, memory &amp; token discipline</p>
+    <div class="archgrid">
+      <div class="card">
+        <p class="ic">~$0 serving</p>
+        <h3>Precompute-to-cache · <span class="gr">O(1) reads</span></h3>
+        <p>The serving process <b>never calls the model</b> — the public site reads precomputed predictions from a static cache behind the Cloudflare tunnel, so every request is an <b>O(1) static read</b>. Self-hosted, free-tier-first, one Apple-Silicon Mac, no cloud bill. The pivot kept this intact: the cache is now infrastructure that feeds the reels.</p>
+      </div>
+      <div class="card">
+        <p class="ic">Memory discipline</p>
+        <h3>Render-sequencing, <span class="gr">proven with data</span></h3>
+        <p>Render, VO-synth and VLM are memory-intensive and raced on shared scratch + RAM — so the rule is <b>never two in parallel</b> (light research can overlap a render). A <code>mem_monitor.sh</code> → CSV logs RAM through every reel build to <b>prove parallel-safety with real numbers</b>, not vibes.</p>
+      </div>
+      <div class="card">
+        <p class="ic">Token discipline</p>
+        <h3>Templated, <span class="gr">rendered once</span></h3>
+        <p>Reels are <b>templated</b> (footage / VO / audio / transitions = config), the spec is locked on <b>cheap previews</b>, then the reel is <b>rendered once</b> — never rebuilt from scratch. Per-reel token spend is logged on a rolling sample to set a standing workflow budget ceiling.</p>
+      </div>
+      <div class="card">
+        <p class="ic">Compounding craft</p>
+        <h3>Learning-ingestion <span class="gr">loop</span></h3>
+        <p>A self-improvement loop (S29, live): share an Instagram reel → the system <b>extracts niche learnings</b> → a <code>/review</code> webapp triages them into format-tagged rules. Built on the Agent SDK at <b>$0</b> — the craft compounds across sessions instead of resetting each time.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ DATA PLATFORM ============ -->
+<section id="data">
+  <div class="wrap">
+    <p class="sec-k"><span class="act">// The foundation</span> &nbsp;The data platform — point-in-time correct by construction</p>
+    <h2 class="sec-h">No future data ever reaches the model — and now <span class="gr">no un-sourced media reaches a reel</span>.</h2>
+    <p class="prose">Honest predictions need leakage-free data, and honest reels need sourced footage. The same audit ethos runs through both: the lake is point-in-time correct by construction, and a new <code>sources.db</code> provenance store extends it from data to <b>media sourcing</b>.</p>
+
+    <div class="optgrid">
+      <div class="opt">
+        <p class="ok">The lake</p>
+        <h3>49,339 internationals · 1872→present</h3>
+        <p><span class="big">0</span><b>leakage rows.</b> martj42 CC0 results parsed into a Parquet/DuckDB lake. Strictly-before-kickoff joins, an adversarial leakage test — point-in-time correct by construction.</p>
+      </div>
+      <div class="opt">
+        <p class="ok">Vectorized join</p>
+        <h3>146s → 0.2s · byte-identical</h3>
+        <p>The point-in-time join was rewritten O(n²) → <b>one pass</b>: <code>~146s → 0.2s</code>, byte-identical output. Correctness held, ~730× faster — speed as an engineering decision, not a shortcut.</p>
+      </div>
+      <div class="opt">
+        <p class="ok">Rankings &amp; rejected features</p>
+        <h3>FIFA 93% · squad-value rejected</h3>
+        <p>FIFA rankings point-in-time joined at <b>93% coverage</b> (1,600 re-derivations, 0 mismatches). Squad value built at 76.4% but <b>measured-and-rejected</b> — collinear with Elo+FIFA. Measured, then cut.</p>
+      </div>
+      <div class="opt">
+        <p class="ok">Provenance · <code>sources.db</code></p>
+        <h3>run_id per media probe</h3>
+        <p>New: a <code>paul_sources</code> store logs every footage/research probe with a <code>run_id</code> — the S34 footage probe is <code>run_id=23</code>. <code>make data-refresh</code> validates before touching disk; a frozen Elo would be a silent honesty violation.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SHIP IT — THE REEL + LIVE CHANNEL ============ -->
+<section id="ship">
+  <div class="wrap">
+    <p class="sec-k"><span class="act">// Act 04 · PUBLISH</span> &nbsp;Ship it — the reel on a live channel</p>
+    <h2 class="sec-h">The S34 commentator-reel baseline is <span class="gr">locked &amp; live</span>.</h2>
+    <p class="prose">A pipeline that never publishes is a demo. The <b>10x commentator-reel baseline is LOCKED</b> (S34, commit <code>f39ca3a</code>) — the format is no longer reinvented per-reel. paul ships to a <b>real Instagram channel</b> through the official Graph API, and the publisher is engineered like backend infrastructure, with a rate governor born from a real production incident.</p>
+
+    <a class="ig-embed" href="https://www.instagram.com/_paultheoctopus/" target="_blank" rel="noopener noreferrer" aria-label="Open the live Instagram account @_paultheoctopus in a new tab">
+      <span class="ig-bar">
+        <span class="ig-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="ig-url">🔒 instagram.com/<b>_paultheoctopus</b></span>
+        <span class="ig-live"><span class="ig-dot"></span>live</span>
+      </span>
+      <img class="ig-shot" src="./assets/paul-instagram.png" width="1600" height="870" loading="lazy" decoding="async" alt="Live Instagram profile @_paultheoctopus — “Paul the Octopus | WC 2026”, bio “Eight arms, one job: World Cup 2026 forecasts. I keep score in public — misses included. Forecasts, not prophecies.” The grid shows the “Football by Paul” commentator reels and honest-miss receipts (“I got this one wrong · 63%”, “Germany 7–1 Curaçao — I had Germany to win, I did not have seven”).">
+      <span class="ig-foot">
+        <span class="ig-foot-name"><b>@_paultheoctopus</b> — the real channel this pipeline publishes to</span>
+        <span class="ig-cta">View on Instagram →</span>
+      </span>
+    </a>
+    <p class="ig-cap">Real profile — the live output of the reel pipeline above. The channel keeps score in public: honest-miss receipts are on-brand, not hidden.</p>
+
+    <div class="reels-shipped">
+      <div class="reelcard live">
+        <span class="rstatus live"><span class="rd"></span>first reel · live</span>
+        <h3>Germany 7-1 Curaçao</h3>
+        <p>The <b>first "Football by Paul" reel</b>, published live at <code>instagram.com/reel/DZoMTzyFGfm/</code> — the locked S34 format in the wild.</p>
+      </div>
+      <div class="reelcard">
+        <span class="rstatus pub">published</span>
+        <h3>Netherlands 2-2 Japan</h3>
+        <p>Published. A draw the model under-weighted — the on-brand honest-miss angle becomes the story.</p>
+      </div>
+      <div class="reelcard">
+        <span class="rstatus hit">exact-modal HIT</span>
+        <h3>Mexico 2-0 South Africa</h3>
+        <p>Publishing this session — an <b>exact-modal HIT</b>: Paul called <b>2-0</b>. The receipt is the whole reel.</p>
+      </div>
+      <div class="reelcard">
+        <span class="rstatus pub">backlog · buildable</span>
+        <h3>15 played · 14 with footage</h3>
+        <p>As of 16 Jun 2026, <b>3 net-new reels were buildable</b> off already-captured footage — Côte d'Ivoire 1-0 Ecuador (the flagship MISS), Sweden 5-1 Tunisia, Brazil 1-1 Morocco. Producing, not prototyping.</p>
+      </div>
+    </div>
+
+    <div class="shiprow">
+      <div class="shipcard">
+        <span class="handle">@_paultheoctopus</span>
+        <h3>Publishing via the <span class="gr">official Instagram Graph API</span></h3>
+        <ul>
+          <li>The <b>"Instagram API with Instagram Login"</b> flavor — <b>no Facebook Page, no Meta App Review</b>; the app stays in Dev Mode forever, Standard Access covers the owned account.</li>
+          <li>Two-step publish flow against <code>graph.instagram.com</code>: create container → poll to <code>FINISHED</code> → <code>media_publish</code>.</li>
+          <li><b>Dry-run is the default</b>; a real post requires <code>--live</code>. A <code>HOLD</code> file kill-switch beats <code>--live</code> and is checked first.</li>
+          <li>60-day long-lived token auto-refreshed by cron; an append-only audit log on every publish.</li>
+        </ul>
+      </div>
+      <div class="shipcard">
+        <h3>Rate governor <span class="gr">· ADR-0013</span></h3>
+        <ul>
+          <li>Born from the <b>S26 incident</b>: two carousels back-to-back fired ~90 Graph calls in 5 min and hit Meta error code 4 "request limit reached."</li>
+          <li>Fix: one <b>process-wide token bucket</b> at the single transport seam every call flows through — burst 15, ~30 calls/min steady, rolling-window cap.</li>
+          <li><b>Decorrelated-jitter backoff</b> on transient errors (poll deltas <code>2, 5, 8, 10</code> → cumulative <code>2, 7, 15, 25</code> + 60s tail), reading <code>X-App-Usage</code> on every response — unknown headers read as unknown, never "safe."</li>
+          <li>Preflight <code>content_publishing_limit</code> (100 posts / rolling 24h) guards the POST budget separately.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ COMPLIANCE POSTURE ============ -->
+<section id="compliance" class="compliance-section">
+  <div class="wrap">
+    <p class="sec-k"><span class="act">// The posture</span> &nbsp;Compliance — a standing, independent clearance crew</p>
+    <h2 class="sec-h">Publishability is <span class="gr">tested, not assumed</span> — by an arm's-length crew.</h2>
+    <p class="prose">A reel channel built on football footage lives or dies on its compliance posture. paul has a <b>standing, independent, documented fair-use/compliance crew</b> (PC-00/01/02) that <i>tests</i> publishability — not a rubber stamp. This is a credibility asset, not an afterthought.</p>
+
+    <div class="compgrid">
+      <div class="compcard">
+        <p class="ck">Footage rule · S30</p>
+        <h3>Official footage, real strike→net — or HOLD</h3>
+        <p>A goal clip must show the <b>actual action</b>. No Tier-3 aggregators, no text-card goal substitutes. If the footage isn't official and real, the reel <b>HOLDS</b>.</p>
+      </div>
+      <div class="compcard">
+        <p class="ck">Marks · PDL-0008</p>
+        <h3>FIFA marks STAGED-not-published</h3>
+        <p>FIFA marks stay staged behind a <b>non-affiliation disclaimer</b>, pending the compliance crew's clearance. Publish is <b>CPO-gated</b> — never automatic.</p>
+      </div>
+      <div class="compcard">
+        <p class="ck">Written down</p>
+        <h3>A standing fair-use posture doc</h3>
+        <p>The fair-use stance lives in <code>docs/reference/fair-use-compliance-posture.md</code> — stills, footage tiers, the FIFA-mark verdict, bans, the needs-counsel line. It isn't re-litigated each session.</p>
+      </div>
+      <div class="compcard">
+        <p class="ck">Honest scoping</p>
+        <h3>IG-only, no per-view monetization</h3>
+        <p>IG has no per-view payout, so "commercial" is scoped around <b>reach/engagement</b>, not view payouts — and the <b>lexicon gate bans wager-adjacent framing</b> at the string level.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PROOF ============ -->
+<section>
+  <div class="wrap">
+    <p class="sec-k">// Proof · pulled from source, ADRs/PDLs &amp; session logs</p>
+    <h2 class="sec-h">Every number on this page <span class="gr">traces to the tree</span>.</h2>
+
+    <div class="proofgrid">
+      <div class="p"><div class="n">35</div><div class="l">scoped agents · 5 functions</div></div>
+      <div class="p"><div class="n">19,033</div><div class="l">lines of source Python · wc -l</div></div>
+      <div class="p"><div class="n">14,600</div><div class="l">lines of tests · 908 test fns</div></div>
+      <div class="p"><div class="n">12</div><div class="l">ADRs + 9 product PDLs</div></div>
+      <div class="p"><div class="n">0.1657</div><div class="l">production mean RPS · ECE 0.0290</div></div>
+      <div class="p"><div class="n bk">35</div><div class="l">agent AI org · f39ca3a baseline locked</div></div>
+    </div>
+
+    <div class="codeblock">
+      <div class="ch"><span>paul_pipeline/eval_gate.py</span><span>CI gate — machinery, not memory</span></div>
+<pre><span class="com"># ADR-0009 thresholds — tuning any of these is an ADR amendment, not a code edit.</span>
+ADR_RPS_CEILING <span class="kw">:</span> float <span class="kw">=</span> <span class="nu2">0.21</span>   <span class="com"># G4.1 — absolute RPS ceiling (LIVE hard check)</span>
+ADR_RPS_MARKET_TOLERANCE <span class="kw">:</span> float <span class="kw">=</span> <span class="nu2">0.02</span>  <span class="com"># G4.2 — vs de-vigged book (CARVE-OUT: odds pending)</span>
+ADR_ECE_CEILING <span class="kw">:</span> float <span class="kw">=</span> <span class="nu2">0.05</span>   <span class="com"># G4.4 — macro-averaged calibration error (LIVE hard check)</span>
+
+<span class="com"># A model ships to live predictions ONLY through this gate:</span>
+<span class="com">#   leakage_clean AND mean_rps ≤ 0.21 AND ece ≤ 0.05 AND beats Elo + FIFA-favourite baselines</span>
+<span class="com"># Production: paul-1.2.0-blend-gated+dc — RPS 0.1657 / ECE 0.0290 — make eval-gate exit 0.</span></pre>
+    </div>
+
+    <div class="codeblock">
+      <div class="ch"><span>the reel production stack · $0 / local / license-clean</span><span>"watch the pixels, never relay 'it works'"</span></div>
+<pre><span class="com"># VOICE   CosyVoice2 (Apache-2.0) per-word &lt;strong&gt; emphasis — local M4 / MLX,</span>
+<span class="com">#         clones Paul @ 0.997 identity. (Fish-S2 = non-commercial → barred.)</span>
+<span class="com"># FOOTAGE Qwen3-VL clip selection → SAM2-MLX track + WASB detect (&lt;10px) →</span>
+<span class="com">#         per-frame focusX → reframe_focus.py. (YOLO/AGPL, CoTracker/non-comm → barred.)</span>
+<span class="com"># AUDIO   continuous bed + J/L cuts + strike-anchored SFX, ducked, mastered</span>
+<span class="com">#         to -14 LUFS / -1 dBTP, no dead-air.</span>
+<span class="com"># QA      render_qa loop+freeze · motion_check (footage vs slideshow) ·</span>
+<span class="com">#         validate_moment (strike-in-trim). A render is NOT done on green gates.</span></pre>
+    </div>
+
+    <p class="disclaimer">Figures are read from the project's source tree, its 12 ADRs / 9 PDLs, and its session/delivery logs (state: through Session 34, 2026-06-16). LOC/test counts are <code>wc -l</code> / <code>grep</code> off the real tree (19,033 src · 14,600 test · 908 test fns · 8 packages). Model metrics — production mean RPS <b>0.1657 / ECE 0.0290</b> (<code>paul-1.2.0-blend-gated+dc</code>) and the prior ship 0.1688 / ECE 0.0306 on the n=1,146 time-ordered holdout — are from the eval-gate run; the WC-finals retro (RPS 0.2149, top-pick 55.2%, n=192) is the documented honest-limit slice; the de-vigged bookmaker (~0.198–0.202) is a <b>literature reference band</b>, not a paired score, so the RPS-vs-market gate check is carved out until match-level odds are collected. Org roster &amp; tool grants from <code>.claude/agents/</code> (eng-01..05, cc-00..cc-20, pc-00..02, ig-01..03, vr-01..02). The reel format, locked baseline (commit <code>f39ca3a</code>), shipped reels, and compliance posture are from the S29–S34 delivery docs &amp; <code>CHANGELOG.md</code>. Gate thresholds verbatim from <code>eval_gate.py</code> (ADR-0009); rate governor from ADR-0013; FIFA-marks verdict from PDL-0008. The repository is private; these artifacts are shown on-page rather than linked.</p>
+  </div>
+</section>
+
+<!-- ============ THESIS ============ -->
+<section class="thesis">
+  <div class="wrap">
+    <p class="big">A backend engineer who uses AI to build a <span class="gr">calibrated model</span>, turn its honest forecasts into a <span class="pk">data-backed reel</span>, and ship them to a live channel — built &amp; run by a <span class="gr">35-agent org I designed</span>.</p>
+    <p>Not "he trained a football model." A pivoted product, a full video-production stack, a live AI commentator — solo, on one Mac, at ~$0.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>paul — a data-backed AI football commentator · "Football by Paul" · 35-agent AI org · solo, AI-assisted</span>
+    <span><a href="/">← back to deepesh.engg</a></span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ===================== ACT 01 — ML PIPELINE (the brain) ===================== */
+  var STAGES = [
+    {key:"FEATURES",name:"feature row",lit:["N_data"],lane:null,badge:"FEATURES",title:"payload · FeatureRow",
+     json:[["{",""],['  "match_id"','"WC26-MX-ZAF"'],['  "kickoff"','"2026-06-13T19:00Z"'],
+       ['  "as_of"','"2026-06-12T19:00Z" <c>≤ kickoff ✓</c>',1],['  "home_elo"','1843.2 <c>walk-forward</c>',1],
+       ['  "away_elo"','1772.5',1],['  "home_fifa_rank"','14',1],['  "home_form5 / rest"','0.62 / 4d',1],
+       ['  "neutral_venue"','true',1],["}",""]],
+     log:[["⬡","build point-in-time feature table"],["✓","pandera validate · <small>typed columns + leakage check</small>"],
+       ["⛉","assert <b>as_of ≤ kickoff</b> — raises on any violation"],["→","chronological split · train / calib / test"]]},
+    {key:"ELO",name:"Elo arm",lit:["N_elo"],lane:"L0a",badge:"ARM A · ELO",title:"arm A · Elo ratings",
+     json:[["{",""],['  "home_elo"','1843.2',1],['  "away_elo"','1772.5',1],['  "elo_diff"','+70.7 <c>+50 home edge folded in</c>',1],
+       ['  "K_factor"','60 <c>world_cup importance</c>',1],['  "E_home"','0.601 <c>logistic, scale 400</c>',1],["}",""]],
+     log:[["≈","ratings from results STRICTLY before kickoff"],["K","K = 60 / 40 / 20 · WC / qualifier / friendly"],
+       ["⌂","+50 Elo home advantage (off at neutral venues)"],["→","emit elo_diff + expected score → DC + LGBM"]]},
+    {key:"DC",name:"Dixon-Coles",lit:["N_dc"],lane:"L1",badge:"ARM A · GOALS",title:"arm A · Dixon-Coles goal grid",
+     json:[["{",""],['  "lambda_home"','1.74 <c>expected goals</c>',1],['  "lambda_away"','1.12',1],
+       ['  "rho"','-0.10 <c>DC draw correction</c>',1],['  "score_grid"','8×8 P(h,a)',1],['  "p_dc"','[0.61, 0.23, 0.16]',1],["}",""]],
+     log:[["⊞","bivariate-Poisson 8×8 joint scoreline grid"],["ρ","Dixon-Coles τ correction on low-score cells"],
+       ["∑","collapse grid → H / D / A probabilities"],["→","generative arm vector + modal scoreline 2-0"]]},
+    {key:"LGBM",name:"LightGBM",lit:["N_lgbm"],lane:"L0b",badge:"ARM B · LGBM",title:"arm B · LightGBM multiclass",
+     json:[["{",""],['  "n_features"','10 <c>elo, fifa, form, rest…</c>',1],['  "nulls"','~7% FIFA rank <c>handled natively</c>',1],
+       ['  "objective"','"multiclass" H/D/A',1],['  "p_lgbm_raw"','[0.62, 0.21, 0.17]',1],["}",""]],
+     log:[["⛕","gradient-boosted H/D/A classifier"],["▦","10 point-in-time features · 0 leakage"],
+       ["∅","native null handling for non-FIFA sides"],["→","discriminative arm vector ready"]]},
+    {key:"BLEND",name:"blend + calibrate",lit:["N_blend"],lane:"L2a",badge:"BLEND + GATED",title:"stage 05 · blend + isotonic calibration",dist:[0.61,0.23,0.16],
+     json:[["{",""],['  "p_lgbm_iso"','[0.62, 0.21, 0.17]'],['  "p_dc_iso"','[0.61, 0.23, 0.16]'],
+       ['  "w_lgbm"','0.40 <c>frozen, pre-registered</c>',1],['  "gate"','min(home_n,away_n) warm ? blend : LGBM',1],
+       ['  "p_final"','[0.61, 0.23, 0.16] <c>calibrated · modal 2-0</c>',1],["}",""]],
+     log:[["⊕","p = 0.40·LGBM + 0.60·DC · each isotonic"],["⛬","data-depth gate · thin rows → pure LGBM"],
+       ["⟂","isotonic recalibration → ECE 0.0290"],["→","one calibrated H/D/A vector + the receipt"]]},
+    {key:"SIM",name:"tournament sim",lit:["N_sim"],lane:"L3",badge:"MONTE-CARLO",title:"stage 06 · Monte-Carlo tournament",
+     json:[["{",""],['  "seed"','42 <c>deterministic · reproducible</c>',1],['  "bracket"','single-elim knockout',1],
+       ['  "reach_R16 / QF"','0.91 / 0.64',1],['  "reach_final / win"','0.18 / 0.09 <c>TournamentProbs</c>',1],["}",""]],
+     log:[["⛓","per-match strength → progression odds"],["⚄","seeded sim · same seed → identical output"],
+       ["▣","reach R16 / QF / SF / final / win"],["→","TournamentProbs block on PredictionRecord"]]},
+    {key:"BACKTEST",name:"backtest",lit:["N_bt","N_book"],lane:"L4",badge:"BACKTEST",title:"stage 07 · walk-forward backtest",
+     json:[["{",""],['  "mean_rps"','0.1657 <c>blend-gated · production</c>',1],['  "ece"','0.0290',1],
+       ['  "prior_ship"','0.1688 / ECE 0.0306 <c>n=1,146</c>',1],['  "wc_retro"','0.2149 <c>n=192 · honest limit</c>',1],
+       ['  "rps_book_ref"','~0.20 <c>de-vigged · literature band</c>',1],["}",""]],
+     log:[["⟲","strictly time-ordered eval — no look-ahead"],["#","mean RPS / Brier / log-loss vs baselines"],
+       ["⚖","WC-finals retro 0.2149 — at par w/ elo-favourite (honest)"],["→","the MISS is the content hook"]]},
+    {key:"GATE",name:"eval gate",lit:["N_gate"],lane:"L5",badge:"CI · PASS",title:"stage 08 · eval gate (CI)",
+     json:[["{",""],['  "leakage_clean"','true ✓',1],['  "mean_rps ≤ 0.21"','0.1657 ✓',1],['  "ece ≤ 0.05"','0.0290 ✓',1],
+       ['  "rps−book ≤ 0.02"','carve-out <c>odds pending</c>',1],['  "beats baselines"','elo + FIFA ✓',1],['  "passed"','true → ships',1],["}",""]],
+     log:[["⛉","leakage clean"],["✓","RPS ≤ 0.21 · ECE ≤ 0.05 (live hard checks)"],
+       ["⊘","within 0.02 of de-vigged book — carved out (odds pending)"],["✓","beats Elo + FIFA-favourite baselines"],["→","gate PASS → forecast feeds the reel"]]}
+  ];
+
+  var jsonEl=document.getElementById('json'),logEl=document.getElementById('log'),titleEl=document.getElementById('panel-title'),
+      badgeEl=document.getElementById('state-badge'),packet=document.getElementById('packet'),playBtn=document.getElementById('play'),
+      stepBtn=document.getElementById('step'),autohint=document.getElementById('autohint'),railEl=document.getElementById('rail'),
+      svg=document.querySelector('.flow'),barH=document.getElementById('bar_h'),barD=document.getElementById('bar_d'),barA=document.getElementById('bar_a');
+
+  STAGES.forEach(function(s,i){
+    var c=document.createElement('span');c.className='chip';c.setAttribute('data-i',i);
+    c.innerHTML='<span class="ci">'+String(i+1).padStart(2,'0')+'</span>'+s.name;
+    c.addEventListener('click',function(){setPlaying(false);setStage(i);});
+    railEl.appendChild(c);
+  });
+  var chips=Array.prototype.slice.call(railEl.querySelectorAll('.chip'));
+
+  function hl(v){
+    if(v==='')return '';
+    v=v.replace(/<c>(.*?)<\/c>/g,'<span class="tok-c"> // $1<\/span>');
+    if(/^"/.test(v))v=v.replace(/^("[^"]*")/,'<span class="tok-str">$1<\/span>');
+    else if(/^(true|false)/.test(v))v=v.replace(/^(true|false)/,'<span class="tok-bool">$1<\/span>');
+    else if(/^[+\-]?\d/.test(v))v=v.replace(/^([+\-]?[\d.]+)/,'<span class="tok-num">$1<\/span>');
+    return v;
+  }
+  function renderJSON(stage){
+    titleEl.textContent=stage.title;
+    jsonEl.innerHTML=stage.json.map(function(row){
+      var key=row[0],val=row[1],isNew=row[2],keyHtml=key;
+      if(/^\s*"/.test(key))keyHtml=key.replace(/("[^"]*")/,'<span class="tok-key">$1<\/span>')+': ';
+      return '<span'+(isNew?' class="tok-new"':'')+'>'+keyHtml+hl(val)+'<\/span>';
+    }).join('\n');
+  }
+  function renderLog(stage){
+    logEl.innerHTML=stage.log.map(function(r,i){
+      return '<div class="logrow" data-li="'+i+'"><span class="lk">'+r[0]+'<\/span><span class="lt">'+r[1]+'<\/span><\/div>';
+    }).join('');
+    logEl.querySelectorAll('.logrow').forEach(function(rw,i){
+      if(reduce){rw.classList.add('on');return;}
+      setTimeout(function(){rw.classList.add('on');},170*i+110);
+    });
+  }
+  function lightNodes(stage){
+    svg.querySelectorAll('.node-box').forEach(function(b){b.classList.remove('on');});
+    (stage.lit||[]).forEach(function(id){var g=document.getElementById(id);if(g){var box=g.querySelector('.node-box');if(box)box.classList.add('on');}});
+    svg.querySelectorAll('.lane').forEach(function(l){l.classList.remove('lit');});
+    if(stage.lane){var ln=document.getElementById(stage.lane);if(ln)ln.classList.add('lit');}
+  }
+  var MAXBAR=30;
+  function setBars(dist){
+    if(!dist){dist=[0,0,0];}
+    [[barH,dist[0]],[barD,dist[1]],[barA,dist[2]]].forEach(function(m){
+      var bar=m[0],p=m[1];if(!bar)return;var h=Math.round(p*MAXBAR);bar.setAttribute('height',h);bar.setAttribute('y',18-h);
+    });
+  }
+  var rafId=null;
+  function animatePacket(stage,cb){
+    if(reduce||!stage.lane){if(cb)cb();return;}
+    var path=document.getElementById(stage.lane);
+    if(!path||!path.getTotalLength){if(cb)cb();return;}
+    var len=path.getTotalLength();packet.classList.toggle('book',stage.lane==='L6');
+    var t0=null,dur=620;cancelAnimationFrame(rafId);
+    function frame(ts){
+      if(t0===null)t0=ts;var k=Math.min(1,(ts-t0)/dur);var e=k<.5?2*k*k:-1+(4-2*k)*k;
+      var pt=path.getPointAtLength(e*len);packet.setAttribute('cx',pt.x);packet.setAttribute('cy',pt.y);
+      if(k<1)rafId=requestAnimationFrame(frame);else if(cb)cb();
+    }
+    rafId=requestAnimationFrame(frame);
+  }
+  var idx=0,playing=!reduce,timer=null;
+  function setStage(i){
+    idx=i;var stage=STAGES[i];
+    chips.forEach(function(c,j){c.classList.toggle('on',j===i);});
+    renderJSON(stage);renderLog(stage);badgeEl.textContent=stage.badge;lightNodes(stage);
+    if(stage.dist)setBars(stage.dist);else if(i>=4)setBars(STAGES[4].dist);else setBars([0,0,0]);
+    if(stage.lane)animatePacket(stage);
+  }
+  function advance(){setStage((idx+1)%STAGES.length);}
+  function schedule(){clearTimeout(timer);if(!playing||reduce)return;timer=setTimeout(function(){advance();schedule();},3400);}
+  function setPlaying(p){
+    playing=p;playBtn.textContent=p?'⏸ Pause':'▶ Play';playBtn.setAttribute('aria-pressed',String(p));
+    autohint.textContent=p?'Auto-advancing · click a stage to jump':'Paused · use Step → or click a stage';
+    if(p)schedule();else clearTimeout(timer);
+  }
+  playBtn.addEventListener('click',function(){setPlaying(!playing);});
+  stepBtn.addEventListener('click',function(){setPlaying(false);advance();});
+
+  /* benchmark bars on scroll */
+  var benchScale=[0.15,0.34];
+  function fillBench(){
+    document.querySelectorAll('.benchrow .bf').forEach(function(bf){
+      var rps=parseFloat(bf.getAttribute('data-rps'));
+      var pct=Math.max(2,Math.min(100,((rps-benchScale[0])/(benchScale[1]-benchScale[0]))*100));
+      bf.style.transition=reduce?'none':'width 1.1s cubic-bezier(.4,0,.2,1)';
+      bf.style.width=reduce?pct+'%':'0%';
+      if(!reduce)requestAnimationFrame(function(){requestAnimationFrame(function(){bf.style.width=pct+'%';});});
+      else bf.style.width=pct+'%';
+    });
+  }
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){fillBench();io.disconnect();}});},{threshold:.3});
+    var bench=document.querySelector('.bench');if(bench)io.observe(bench);
+  }else{fillBench();}
+
+  setStage(0);
+  if(reduce){setPlaying(false);chips.forEach(function(c){c.classList.remove('on');});chips[0].classList.add('on');}
+  else{setPlaying(true);}
+
+  /* ===================== ACT 02–03 — REEL PRODUCTION STACK ===================== */
+  var srcRows=Array.prototype.slice.call(document.querySelectorAll('.fsource .srow'));
+  var fcanvas=document.getElementById('fcanvas'),fcaption=document.getElementById('fcaption'),
+      fnum=document.getElementById('f-num'),fname=document.getElementById('f-name'),ftime=document.getElementById('f-time'),
+      frail=document.getElementById('frail'),assembly=document.getElementById('assembly');
+
+  var ACTS=[
+    {n:"01 · STORY",t:"VLM clip select"},
+    {n:"02 · PRODUCTION",t:"ball-track reframe"},
+    {n:"03 · PRODUCTION",t:"per-word voice + mix"},
+    {n:"04 · PRODUCTION",t:"motion graphics"},
+    {n:"05 · QA",t:"watch the pixels"}
+  ];
+  ACTS.forEach(function(a,i){
+    var c=document.createElement('div');c.className='actcell';c.setAttribute('data-i',i);
+    c.innerHTML='<div class="an">'+a.n+'</div><div class="at">'+a.t+'</div><div class="ad"></div>';
+    c.addEventListener('click',function(){setFPlaying(false);fidx=i;setFStage(i);});
+    assembly.appendChild(c);
+  });
+  var actcells=Array.prototype.slice.call(assembly.children);
+
+  var FSTAGES=[
+    {num:"01",name:"VLM clip selection — Qwen3-VL",time:"find the true strike",srcMax:2,
+     caption:"<b>Qwen3-VL (CC-19 Vertov)</b> locates the footage window for each story beat — the <b>true strike</b>, not the celebration. Honest about its limit: the VLM is non-discriminating on goal/save/miss, so it pairs with <b>Farid's</b> verification stack + the human eye. It never asserts a moment the footage doesn't show.",
+     render:function(){
+       fcanvas.innerHTML='<div class="phone"><div class="clipscan" id="clipscan">'
+        +'<div class="net"></div><div class="scanline" style="top:8%"></div>'
+        +'<div class="bbox" id="bbox" style="left:18%;top:48%;width:34px;height:34px"><span class="blabel">strike→net 0.94</span></div>'
+        +'</div><span class="pdim">VLM · 1080×1920</span></div>';
+       requestAnimationFrame(function(){requestAnimationFrame(function(){
+         var cs=document.getElementById('clipscan');if(cs)cs.classList.add('go');
+         var bb=document.getElementById('bbox');
+         if(bb&&!reduce){setTimeout(function(){bb.style.left='30%';bb.style.top='28%';bb.style.width='44px';bb.style.height='40px';},700);}
+       });});
+     }},
+    {num:"02",name:"Ball-track auto-reframe — SAM2-MLX + WASB",time:"per-frame focusX",srcMax:4,
+     caption:"<b>scorebug-NCC</b> anchor → <b>SAM2-MLX</b> seed+track (Apache, beats CSRT, self-recovers) + <b>WASB</b> detector (MIT, &lt;10px) → per-frame <code>focusX</code> into <code>reframe_focus.py</code>. The 9:16 crop follows the ball. <b>YOLO (AGPL) and CoTracker (non-comm) are barred</b> — the license discipline is itself a story.",
+     render:function(){
+       fcanvas.innerHTML='<div class="phone"><div class="reframe" id="reframe">'
+        +'<div class="pitch"></div><div class="ball"></div><div class="crop"></div>'
+        +'<div class="ftrack">focusX → tracking</div></div><span class="pdim">9:16 reframe</span></div>';
+       requestAnimationFrame(function(){requestAnimationFrame(function(){var r=document.getElementById('reframe');if(r)r.classList.add('go');});});
+     }},
+    {num:"03",name:"Per-word voice + audio mix — CosyVoice2 / Rydstrom",time:"-14 LUFS master",srcMax:6,
+     caption:"<b>CosyVoice2 (Apache-2.0)</b> clones Paul at <b>0.997</b>, $0 local on M4 via MLX, with a <code>&lt;strong&gt;</code> tag for <b>per-word punch</b> — energetic through the goal, dry-deadpan on the receipt. <b>CC-20 Rydstrom</b> mixes a continuous bed + J/L cuts + strike-anchored SFX, ducked under the VO, mastered to <b>-14 LUFS / -1 dBTP, no dead-air</b>.",
+     render:function(){
+       var h=[40,72,55,90,48,80,38,66,52,84,44,70];
+       function lane(cls,lab,vv){
+         var s='<div class="mixlane '+cls+'"><span class="ml">'+lab+'</span><div class="mt">';
+         h.forEach(function(v,i){s+='<span style="--h:'+v+'%;animation-delay:'+(i*0.07)+'s"></span>';});
+         return s+'</div><span class="mv">'+vv+'</span></div>';
+       }
+       fcanvas.innerHTML='<div class="mixstack" id="mixstack">'
+        +lane('vo','VO','&lt;strong&gt;')+lane('bed','BED','arc')+lane('sfx','SFX','strike')
+        +'</div><div class="lufs">master · <b>-14 LUFS</b> / -1 dBTP · no dead-air</div>';
+       requestAnimationFrame(function(){requestAnimationFrame(function(){
+         if(reduce)return;fcanvas.querySelectorAll('.mixlane').forEach(function(l){l.classList.add('go');});
+       });});
+     }},
+    {num:"04",name:"Motion graphics — Whitney + Fong (GSAP-in-Remotion)",time:"HIT/MISS · receipt reveal",srcMax:6,
+     caption:"<b>CC-16 Whitney + CC-17 Fong</b>: a reusable Remotion effects library — rubber-stamp <b>HIT/MISS</b>, receipt-print reveals, word-punch, the score-SLAM. A sanctioned <b>GSAP-in-Remotion</b> path (<code>useGsapTimeline.ts</code>) seeks the paused timeline per-frame so headless stills render correctly.",
+     render:function(){
+       fcanvas.innerHTML='<div class="gfx" id="gfx"><div class="stamp">HIT</div>'
+        +'<div class="receipt">Paul called <b>Mexico 2-0</b> · exact-modal <b>HIT</b></div></div>';
+       requestAnimationFrame(function(){requestAnimationFrame(function(){var g=document.getElementById('gfx');if(g)g.classList.add('go');});});
+     }},
+    {num:"05",name:"QA gates — watch the pixels (Deming)",time:"frames, not gates",srcMax:7,
+     caption:"A render is <b>not done on green gates</b>. The CPO once caught a <i>looped</i> reel that passed every metric. So the QA stack verifies on <b>frames</b>: loop/freeze detection, footage-vs-slideshow, strike-in-trim — plus CC-12 Deming's grammar gates. Fixed as <b>correctness</b>, never by lowering the bar.",
+     render:function(){
+       var rows=[['loop-detector','no reused/looped clips','render_qa'],['freeze gate','no freeze / slow-mo','render_qa'],
+         ['motion_check','real footage, not slideshow','source-reality'],['validate_moment','strike→net in trim','receipt'],
+         ['grammar gates','legibility · lexicon · loudnorm','CC-12']];
+       fcanvas.innerHTML='<div class="qastack" id="qastack">'+rows.map(function(r){
+         return '<div class="qarow"><span class="qk">✓</span><span><b>'+r[0]+'</b> · '+r[1]+'</span><span class="qx">'+r[2]+'</span></div>';
+       }).join('')+'</div>';
+       fcanvas.querySelectorAll('.qarow').forEach(function(rw,i){
+         if(reduce){rw.classList.add('on');return;}
+         setTimeout(function(){rw.classList.add('on');},220*i+120);
+       });
+     }}
+  ];
+
+  function setFStage(i){
+    var st=FSTAGES[i];
+    fnum.textContent=st.num;fname.textContent=st.name;ftime.textContent=st.time;
+    fcaption.innerHTML=st.caption;
+    srcRows.forEach(function(r,ri){r.classList.toggle('lit',ri<st.srcMax);});
+    st.render();
+    Array.prototype.slice.call(frail.children).forEach(function(c,j){c.classList.toggle('on',j===i);});
+    actcells.forEach(function(c,j){c.classList.toggle('on',j===i);});
+  }
+  FSTAGES.forEach(function(st,i){
+    var c=document.createElement('span');c.className='fchip';c.textContent=st.num+' · '+st.name.split(' — ')[0];
+    c.addEventListener('click',function(){setFPlaying(false);fidx=i;setFStage(i);});
+    frail.appendChild(c);
+  });
+  var fidx=0,fplaying=!reduce,ftimer=null;
+  function fadvance(){fidx=(fidx+1)%FSTAGES.length;setFStage(fidx);}
+  function fschedule(){clearTimeout(ftimer);if(!fplaying||reduce)return;ftimer=setTimeout(function(){fadvance();fschedule();},4600);}
+  function setFPlaying(p){fplaying=p;if(p)fschedule();else clearTimeout(ftimer);}
+
+  setFStage(0);
+  if(!reduce){
+    if('IntersectionObserver' in window){
+      var started=false;
+      var fio=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting&&!started){started=true;setFPlaying(true);}});},{threshold:.25});
+      var fsec=document.querySelector('.factory');if(fsec)fio.observe(fsec);
+    }else{setFPlaying(true);}
+  }
+
+  /* ===================== THE ORG (dispatch animation) ===================== */
+  (function(){
+    var chart=document.getElementById('orgchart');if(!chart)return;
+    var ctoNode=document.getElementById('ctoNode'),
+        playBtn=document.getElementById('orgPlay'),
+        trunks=[document.getElementById('trunkE'),document.getElementById('trunkC'),document.getElementById('trunkP')],
+        squads=[document.getElementById('sq-eng'),document.getElementById('sq-cc'),document.getElementById('sq-pc')];
+
+    function renderTools(el){
+      var spec=el.getAttribute('data-tools');if(!spec)return;
+      el.innerHTML=spec.split('|').map(function(t){
+        var parts=t.split(':'),name=parts[0],kind=parts[1]||'';
+        var cls='tchip'+(kind?(' '+kind):'');
+        return '<span class="'+cls+'">'+name+'</span>';
+      }).join('');
+    }
+    Array.prototype.slice.call(chart.querySelectorAll('.toolchips,.atools')).forEach(renderTools);
+
+    function showChips(scope,stagger){
+      var chips=scope.querySelectorAll('.tchip');
+      chips.forEach(function(c,i){
+        if(reduce){c.classList.add('shown');return;}
+        setTimeout(function(){c.classList.add('shown');},stagger?(70*i):0);
+      });
+    }
+    function hideAll(){
+      chart.querySelectorAll('.tchip').forEach(function(c){c.classList.remove('shown');});
+      ctoNode.classList.remove('disp');
+      trunks.forEach(function(t){if(t)t.classList.remove('flow');});
+      squads.forEach(function(s){if(s){s.classList.remove('lit');s.querySelectorAll('.agentcard').forEach(function(a){a.classList.remove('fire');});}});
+    }
+    function settleStatic(){
+      hideAll();
+      ctoNode.classList.add('disp');
+      chart.querySelectorAll('.tchip').forEach(function(c){c.classList.add('shown');});
+      squads.forEach(function(s){if(s){s.classList.add('lit');s.querySelectorAll('.agentcard').forEach(function(a){a.classList.add('fire');});}});
+    }
+
+    var timers=[];
+    function clearTimers(){timers.forEach(clearTimeout);timers=[];}
+    function play(){
+      if(reduce){settleStatic();return;}
+      clearTimers();hideAll();
+      var t=0;
+      timers.push(setTimeout(function(){ctoNode.classList.add('disp');showChips(ctoNode,true);},t+=120));
+      squads.forEach(function(sq,si){
+        timers.push(setTimeout(function(){
+          if(trunks[si])trunks[si].classList.add('flow');
+          if(sq)sq.classList.add('lit');
+          var cards=sq?Array.prototype.slice.call(sq.querySelectorAll('.agentcard')):[];
+          cards.forEach(function(card,ci){
+            timers.push(setTimeout(function(){
+              card.classList.add('fire');
+              showChips(card,true);
+            },ci*230));
+          });
+        },t+=820));
+      });
+    }
+
+    playBtn.addEventListener('click',function(){play();});
+
+    if(reduce){settleStatic();}
+    else if('IntersectionObserver' in window){
+      var ostarted=false;
+      var oio=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting&&!ostarted){ostarted=true;play();}});},{threshold:.28});
+      oio.observe(chart);
+    }else{play();}
+  })();
+})();
+</script>
+</body>
+</html>

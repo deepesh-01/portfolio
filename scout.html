@@ -1,0 +1,720 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="dark" />
+<title>Scout — a job-scouting pipeline · Deepesh Rathod</title>
+<meta name="description" content="Scout: a four-stage job-scouting pipeline (harvest → validate → enrich → draft) built in Python over SQLite, with Pydantic v2 contracts, Bayesian validation, an adversarial 2-vote contact verifier, and an append-only audit ledger as the moat." />
+<style>
+:root{
+  --bg:#0a0a0a; --fg:#f5f5f5; --muted:#888; --line:#2a2a2a; --line-hot:#f5f5f5;
+  --accent:#ffd400; --accent-2:#4ade80; --accent-3:#f472b6;
+  --code-bg:#111; --code-fg:#e5e5e5;
+  --mono: ui-monospace,"SF Mono","JetBrains Mono","Fira Code",Menlo,Consolas,"Courier New",monospace;
+  --measure:72ch;
+  --green:#4ade80; --green-dim:#1c3a26;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--fg);font-family:var(--mono);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+::selection{background:var(--accent-2);color:#000}
+a{color:var(--fg);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+a:hover{background:var(--fg);color:var(--bg);text-decoration:none}
+h1,h2,h3{font-weight:700;letter-spacing:-.01em;line-height:1.15}
+.wrap{max-width:1080px;margin:0 auto;padding:0 1.5rem}
+
+/* ---- top nav ---- */
+.topnav{border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(10,10,10,.86);backdrop-filter:blur(8px);z-index:50}
+.topnav .wrap{display:flex;justify-content:space-between;align-items:center;padding:.85rem 1.5rem;gap:1rem;flex-wrap:wrap}
+.brand{font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:13px}
+.brand .dot{color:var(--green)}
+.topnav .lens{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+
+/* ---- hero ---- */
+.hero{padding:5rem 0 3.5rem;border-bottom:1px solid var(--line);position:relative;overflow:hidden}
+.hero .tag{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--green);margin:0 0 1.4rem}
+.hero h1{font-size:clamp(2.1rem,6vw,3.6rem);margin:0 0 1.2rem}
+.hero h1 .gr{color:var(--green)}
+.hero .lead{max-width:62ch;color:#cfcfcf;font-size:1.05rem;margin:0 0 2.4rem}
+.metricbar{display:flex;flex-wrap:wrap;gap:0;border:1px solid var(--line);border-radius:6px;overflow:hidden;max-width:760px}
+.metricbar .m{flex:1 1 0;min-width:150px;padding:1.1rem 1.2rem;border-right:1px solid var(--line)}
+.metricbar .m:last-child{border-right:none}
+.metricbar .n{font-size:1.9rem;font-weight:700;color:var(--green);line-height:1}
+.metricbar .l{font-size:11px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase;margin-top:.5rem}
+
+/* ---- sections ---- */
+section{padding:4.2rem 0;border-bottom:1px solid var(--line)}
+.sec-k{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);margin:0 0 .8rem}
+.sec-h{font-size:clamp(1.5rem,3.5vw,2.1rem);margin:0 0 1.4rem}
+.sec-h .gr{color:var(--green)}
+.prose{max-width:var(--measure);color:#cfcfcf}
+.prose b{color:var(--fg)}
+
+/* ---- architecture grid ---- */
+.archgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;margin-top:2rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1.3rem 1.3rem 1.4rem;background:#0d0d0d;transition:border-color .2s}
+.card:hover{border-color:#3c5c44}
+.card .ic{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--green);margin:0 0 .7rem}
+.card h3{font-size:1rem;margin:0 0 .55rem}
+.card p{margin:0;font-size:.86rem;color:#b3b3b3;line-height:1.5}
+
+/* ---- pipeline centerpiece ---- */
+.pipe-stage-section{background:radial-gradient(900px 380px at 50% -10%,rgba(74,222,128,.06),transparent)}
+.pipe{margin:2.6rem 0 1rem;position:relative}
+.pipe-rail{position:relative}
+.stages{display:grid;grid-template-columns:repeat(4,1fr);gap:0;position:relative;z-index:2}
+.stage{position:relative;padding:0 .55rem;text-align:center}
+.stage .node{border:1px solid var(--line);border-radius:8px;background:#0d0d0d;padding:1.1rem .85rem;min-height:158px;display:flex;flex-direction:column;gap:.45rem;transition:border-color .35s,box-shadow .35s,transform .35s}
+.stage .snum{font-size:10px;letter-spacing:.16em;color:var(--muted);text-transform:uppercase}
+.stage .sname{font-weight:700;font-size:1.02rem}
+.stage .sdesc{font-size:.72rem;color:#9a9a9a;line-height:1.45}
+.stage .sout{margin-top:auto;font-size:.66rem;color:var(--green);letter-spacing:.04em;border-top:1px dashed #2c2c2c;padding-top:.5rem}
+.stage.active .node{border-color:var(--green);box-shadow:0 0 0 1px var(--green),0 0 34px -8px rgba(74,222,128,.6);transform:translateY(-3px)}
+.stage.active .sname{color:var(--green)}
+
+/* connector line under the nodes */
+.connector{position:absolute;left:6%;right:6%;top:50%;height:2px;background:#1d1d1d;z-index:0;border-radius:2px}
+.connector .fill{position:absolute;left:0;top:0;height:100%;width:0;background:linear-gradient(90deg,var(--green),#9af5bd);box-shadow:0 0 10px rgba(74,222,128,.7);transition:width .5s linear}
+
+/* the moving payload chip */
+.payload{position:absolute;top:50%;left:0;transform:translate(-50%,-50%);z-index:4;background:#06140c;border:1px solid var(--green);color:var(--green);font-size:10px;padding:.32rem .55rem;border-radius:5px;white-space:nowrap;box-shadow:0 0 18px -4px rgba(74,222,128,.8);transition:left .55s cubic-bezier(.5,.05,.3,1),opacity .3s;pointer-events:none}
+.payload .pk{color:#7fe6a3}
+
+/* payload inspector */
+.inspector{margin-top:2.4rem;display:grid;grid-template-columns:1.1fr .9fr;gap:1rem}
+.panel{border:1px solid var(--line);border-radius:6px;background:#0c0c0c;overflow:hidden}
+.panel .ph{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:.6rem .9rem;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.panel .ph .live{color:var(--green);display:flex;align-items:center;gap:.4rem}
+.panel .ph .live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:blip 1.4s infinite}
+@keyframes blip{0%,100%{opacity:1}50%{opacity:.25}}
+.panel pre{margin:0;padding:1rem .9rem;font-size:12.5px;line-height:1.6;color:var(--code-fg);overflow-x:auto;min-height:230px}
+.panel .stagelog{padding:.9rem;font-size:12px;line-height:1.7;min-height:230px}
+.logrow{display:flex;gap:.6rem;align-items:baseline;opacity:.32;transition:opacity .35s}
+.logrow.on{opacity:1}
+.logrow .lk{color:var(--green);width:1.1rem;flex:0 0 auto}
+.logrow .lt{color:#cfcfcf}
+.logrow .lt small{color:var(--muted)}
+.tok-key{color:#7fe6a3}.tok-str{color:#e8d27a}.tok-num{color:#f49b7a}.tok-bool{color:#88c0ff}.tok-null{color:var(--muted)}.tok-new{background:rgba(74,222,128,.16);border-radius:2px}
+
+.pipe-controls{display:flex;gap:.6rem;align-items:center;margin-top:1.6rem;flex-wrap:wrap}
+.btn{font-family:var(--mono);font-size:12px;letter-spacing:.05em;text-transform:uppercase;background:#0d0d0d;color:var(--fg);border:1px solid var(--line);border-radius:5px;padding:.55rem .9rem;cursor:pointer;transition:border-color .2s,color .2s}
+.btn:hover{border-color:var(--green);color:var(--green)}
+.btn[aria-pressed="true"]{border-color:var(--green);color:var(--green)}
+.hint{font-size:11px;color:var(--muted)}
+
+/* ---- the squad (scoped agents) ---- */
+.squad-section{background:radial-gradient(900px 420px at 50% -12%,rgba(74,222,128,.05),transparent)}
+.dispatch{display:grid;grid-template-columns:200px 1fr;gap:1.4rem;align-items:start;margin-top:2.4rem}
+@media(max-width:760px){.dispatch{grid-template-columns:1fr}}
+.orchestrator{border:1px solid var(--line);border-radius:8px;background:#0d0d0d;padding:1.1rem;position:sticky;top:5rem}
+.orchestrator .otag{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0 0 .5rem}
+.orchestrator .oname{font-weight:700;font-size:.98rem;color:var(--green)}
+.orchestrator .odesc{font-size:.74rem;color:#9a9a9a;margin-top:.5rem;line-height:1.5}
+.orchestrator .pulse{margin-top:.9rem;height:6px;border-radius:3px;background:#161616;overflow:hidden;position:relative}
+.orchestrator .pulse::after{content:"";position:absolute;left:0;top:0;height:100%;width:34%;background:linear-gradient(90deg,transparent,var(--green),transparent);animation:dispatch-sweep 2.6s linear infinite}
+@keyframes dispatch-sweep{0%{left:-34%}100%{left:100%}}
+
+.agentgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:1rem}
+@media(max-width:760px){.agentgrid{grid-template-columns:1fr}}
+.agent{position:relative;border:1px solid var(--line);border-radius:8px;background:#0c0c0c;padding:1.15rem 1.2rem 1.25rem;overflow:hidden;transition:border-color .25s,box-shadow .25s}
+.agent::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--green);opacity:.55}
+.agent:hover{border-color:#3c5c44;box-shadow:0 0 30px -12px rgba(74,222,128,.5)}
+.agent .ahead{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem;flex-wrap:wrap}
+.agent .aname{font-weight:700;font-size:1.02rem}
+.agent .aname .glyph{color:var(--green)}
+.agent .aid{font-size:10px;letter-spacing:.04em;color:var(--muted);font-family:var(--mono)}
+.agent .arole{font-size:.82rem;color:#c2c2c2;margin:.6rem 0 .85rem;line-height:1.5}
+.agent .arole b{color:var(--fg)}
+.chips{display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:.55rem}
+.chip{font-size:10px;letter-spacing:.04em;padding:.22rem .5rem;border-radius:4px;border:1px solid #2c3c30;background:#0f1a12;color:#9af5bd}
+.chip.deny{border-color:#3a2a2a;background:#160f0f;color:#c98a8a;text-decoration:line-through;opacity:.8}
+.chip .ck{color:var(--muted);text-decoration:none;display:inline}
+.patbadge{display:inline-flex;align-items:center;gap:.4rem;font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;padding:.28rem .6rem;border-radius:20px;border:1px solid var(--green);color:var(--green)}
+.patbadge.single{border-color:var(--accent);color:var(--accent)}
+.patbadge.fan{border-color:#88c0ff;color:#88c0ff}
+.patbadge.vote{border-color:var(--accent-3);color:var(--accent-3)}
+.patbadge .pdesc{color:var(--muted);font-weight:400;text-transform:none;letter-spacing:0;font-size:10px}
+.agent .maps{font-size:10px;letter-spacing:.04em;color:var(--muted);margin-top:.85rem;border-top:1px dashed #242424;padding-top:.6rem}
+.agent .maps b{color:#9af5bd;font-weight:400}
+
+/* singleton lock glyph animation */
+.single-lock{display:inline-block;animation:lockpulse 2.4s ease-in-out infinite}
+@keyframes lockpulse{0%,100%{opacity:1}50%{opacity:.45}}
+/* fan-out ghost copies */
+.fan-ghosts{position:absolute;right:1rem;top:1rem;display:flex;gap:3px}
+.fan-ghosts i{width:6px;height:6px;border-radius:50%;background:#88c0ff;opacity:.25;animation:fan-pop 1.8s ease-in-out infinite}
+.fan-ghosts i:nth-child(2){animation-delay:.2s}.fan-ghosts i:nth-child(3){animation-delay:.4s}.fan-ghosts i:nth-child(4){animation-delay:.6s}
+@keyframes fan-pop{0%,100%{opacity:.2;transform:translateY(0)}50%{opacity:.9;transform:translateY(-3px)}}
+/* 2-vote resolve */
+.votes{position:absolute;right:1rem;top:1rem;display:flex;gap:.4rem;align-items:center;font-size:10px}
+.votes .v{width:18px;height:18px;border-radius:50%;border:1px solid var(--accent-3);display:flex;align-items:center;justify-content:center;color:var(--accent-3);animation:vote-flip 3.2s ease-in-out infinite}
+.votes .v:nth-child(2){animation-delay:.4s}
+@keyframes vote-flip{0%,40%{opacity:.35;transform:scale(.85)}55%,100%{opacity:1;transform:scale(1)}}
+.scoping-note{margin-top:1.8rem;border:1px solid var(--line);border-left:2px solid var(--green);border-radius:0 6px 6px 0;background:#0c0c0c;padding:.95rem 1.1rem;font-size:.82rem;color:#c2c2c2;line-height:1.6}
+.scoping-note b{color:var(--fg)}
+
+/* state machine strip */
+.fsm{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin-top:2.2rem;font-size:11px}
+.fsm .st{border:1px solid var(--line);border-radius:20px;padding:.3rem .7rem;letter-spacing:.08em;color:#cfcfcf}
+.fsm .st.hot{border-color:var(--green);color:var(--green)}
+.fsm .st.dead{border-color:#5a2a2a;color:#d98a8a}
+.fsm .arrow{color:var(--muted)}
+
+/* proof */
+.proofgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:0;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-top:1rem}
+.proofgrid .p{padding:1.1rem 1rem;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.proofgrid .p .n{font-size:1.55rem;font-weight:700;color:var(--green);line-height:1}
+.proofgrid .p .l{font-size:10.5px;letter-spacing:.05em;color:var(--muted);text-transform:uppercase;margin-top:.45rem;line-height:1.4}
+.codeblock{border:1px solid var(--line);border-radius:6px;background:var(--code-bg);overflow:hidden;margin-top:1.6rem}
+.codeblock .ch{border-bottom:1px solid var(--line);padding:.55rem .9rem;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:flex;justify-content:space-between}
+.codeblock pre{margin:0;padding:1rem .95rem;overflow-x:auto;font-size:12.5px;line-height:1.65;color:var(--code-fg)}
+.com{color:#6a6a6a}.kw{color:#88c0ff}.fn{color:#7fe6a3}.s{color:#e8d27a}.n{color:#f49b7a}
+.decision{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:1rem;margin-top:1.6rem}
+.decision .d{border-left:2px solid var(--green);padding:.3rem 0 .3rem 1rem}
+.decision .d h4{margin:0 0 .4rem;font-size:.92rem}
+.decision .d p{margin:0;font-size:.82rem;color:#b0b0b0;line-height:1.5}
+
+footer{padding:2.6rem 0 3.4rem}
+footer .wrap{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.disclaimer{font-size:11px;color:#6e6e6e;margin-top:1.4rem;max-width:var(--measure);line-height:1.6}
+
+@media(max-width:760px){
+  .stages{grid-template-columns:1fr;gap:.7rem}
+  .stage .node{min-height:auto}
+  .connector{display:none}.payload{display:none}
+  .inspector{grid-template-columns:1fr}
+  .archgrid{grid-template-columns:1fr}
+}
+
+@media(prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+  .payload{display:none}
+}
+</style>
+</head>
+<body>
+
+<nav class="topnav">
+  <div class="wrap">
+    <div class="brand"><a href="/" style="text-decoration:none;color:inherit">DEEPESH<span class="dot">.</span></a></div>
+    <div class="lens">Scout — engineering deep-dive</div>
+  </div>
+</nav>
+
+<!-- ============ HERO ============ -->
+<header class="hero">
+  <div class="wrap">
+    <p class="tag">// Project · Scout · Python + SQLite</p>
+    <h1>I built a <span class="gr">job-scouting pipeline</span> that turns raw funding-announcement noise into evidence-validated, voice-matched outreach.</h1>
+    <p class="lead">Four idempotent stages — <b>harvest → validate → enrich → draft</b> — over a SQLite store, with Pydantic&nbsp;v2 data contracts, Bayesian source-agreement scoring, an adversarial 2-vote contact verifier, and an <b>append-only audit ledger as the moat</b>. ~11.9k lines of Python, every stage re-runnable, nothing auto-sent — <b>operated by a squad of 4 least-privilege AI agents I scoped</b>, each with its own role, tools, and context.</p>
+    <div class="metricbar">
+      <div class="m"><div class="n">3-source</div><div class="l">independent cite agreement &middot; Bayesian, threshold 0.70</div></div>
+      <div class="m"><div class="n">2-vote</div><div class="l">adversarial contact verifier &middot; disprove-biased</div></div>
+      <div class="m"><div class="n">207</div><div class="l">contacts discovered &middot; append-only audit ledger</div></div>
+    </div>
+  </div>
+</header>
+
+<!-- ============ ARCHITECTURE ============ -->
+<section>
+  <div class="wrap">
+    <p class="sec-k">// The system at a glance</p>
+    <h2 class="sec-h">A pipeline, not a script — <span class="gr">contracts, state, and an audit trail</span>.</h2>
+    <p class="prose">Scout is a Python package over a single SQLite database. A signal enters as <code>NEW</code> and is driven through an explicit state machine by four idempotent stages. The design choices below are what make it survive contact with messy real-world data — and what a reviewer can actually verify.</p>
+
+    <div class="archgrid">
+      <div class="card">
+        <p class="ic">Data contracts</p>
+        <h3>Pydantic v2, <code>extra="forbid"</code></h3>
+        <p>Five canonical models plus an audited pair. Every model forbids unknown fields and frozen JSON Schemas are exported alongside them, so a malformed scrape is rejected at the boundary, not three stages downstream.</p>
+      </div>
+      <div class="card">
+        <p class="ic">Idempotency</p>
+        <h3>Deterministic dedup</h3>
+        <p>A signal's id is <code>sha256(domain or company_name &#124; round_date)</code> cast to a UUID. Re-running the harvester on the same post is a DB-level no-op — the pipeline is safe to re-run end-to-end at any time.</p>
+      </div>
+      <div class="card">
+        <p class="ic">The moat</p>
+        <h3>Append-only audit ledger</h3>
+        <p>Every LLM prompt, response, fact-check, and human edit is hashed and persisted. Each draft writes a revision-0 row; edits require a non-empty <code>user_reasoning</code> enforced in both Pydantic and a SQL CHECK constraint.</p>
+      </div>
+      <div class="card">
+        <p class="ic">Validation</p>
+        <h3>Bayesian source agreement</h3>
+        <p>Three independent cite sources (web search, RSS cache, own-domain press release) each have a disagree-prior. Agreement compounds confidence; a signal must clear <b>0.70</b> to advance, otherwise it's marked <code>DEAD</code>.</p>
+      </div>
+      <div class="card">
+        <p class="ic">Adversarial check</p>
+        <h3>The 2-vote "Sahi guard"</h3>
+        <p>Two independent verifiers try to <i>disprove</i> that a contact works at the company. Either refutation drops the contact — built specifically to catch surname-matches-company false positives.</p>
+      </div>
+      <div class="card">
+        <p class="ic">Operational safety</p>
+        <h3>WAL-safe SQLite</h3>
+        <p>WAL journal, 60s busy-timeout, explicit BEGIN/COMMIT envelopes, per-signal commits so a long enrichment run never blocks concurrent ingest. Snapshots taken via <code>.backup</code>, never <code>cp</code>.</p>
+      </div>
+    </div>
+
+    <!-- state machine -->
+    <div class="fsm" aria-label="state machine">
+      <span class="st">NONE</span><span class="arrow">→</span>
+      <span class="st">NEW</span><span class="arrow">→</span>
+      <span class="st">VALIDATED</span><span class="arrow">→</span>
+      <span class="st">ENRICHED</span><span class="arrow">→</span>
+      <span class="st hot">DRAFTED</span><span class="arrow">→</span>
+      <span class="st">APPROVED</span><span class="arrow">→</span>
+      <span class="st">SENT</span><span class="arrow">→</span>
+      <span class="st">REPLIED</span><span class="arrow">→</span>
+      <span class="st">CLOSED</span>
+      <span class="arrow" style="margin-left:.6rem">⤷</span>
+      <span class="st dead">DEAD</span>
+    </div>
+    <p class="hint" style="margin-top:.8rem">Every transition writes a row with actor + reason. v1 stops at human review — nothing is auto-sent.</p>
+  </div>
+</section>
+
+<!-- ============ ANIMATED PIPELINE (CENTERPIECE) ============ -->
+<section class="pipe-stage-section">
+  <div class="wrap">
+    <p class="sec-k">// The centerpiece &middot; watch one signal move through</p>
+    <h2 class="sec-h">One payload, <span class="gr">four transforms</span>.</h2>
+    <p class="prose">A single <code>RaiseSignal</code> enters at the left and is rewritten by each stage. The JSON on the right is the real shape of the data; highlighted keys are what the active stage adds.</p>
+
+    <div class="pipe">
+      <div class="pipe-rail">
+        <div class="connector"><div class="fill" id="fill"></div></div>
+        <div class="payload" id="payload" hidden><span class="pk">RaiseSignal</span> ↦</div>
+        <div class="stages" id="stages">
+          <div class="stage" data-i="0">
+            <div class="node">
+              <span class="snum">Stage 01</span>
+              <span class="sname">Harvest</span>
+              <span class="sdesc">LinkedIn feed + RSS scrapers emit a <code>RaiseSignal</code>. Deterministic id → automatic dedup.</span>
+              <span class="sout">out · RaiseSignal{} NEW</span>
+            </div>
+          </div>
+          <div class="stage" data-i="1">
+            <div class="node">
+              <span class="snum">Stage 02</span>
+              <span class="sname">Validate</span>
+              <span class="sdesc">3 independent cites → Bayesian confidence. Clears 0.70 → VALIDATED, else DEAD.</span>
+              <span class="sout">out · +confidence +cites</span>
+            </div>
+          </div>
+          <div class="stage" data-i="2">
+            <div class="node">
+              <span class="snum">Stage 03</span>
+              <span class="sname">Enrich</span>
+              <span class="sdesc">Company meta + open-role detection + contact discovery + who-to-message matrix + 2-vote verify.</span>
+              <span class="sout">out · +company +contacts</span>
+            </div>
+          </div>
+          <div class="stage" data-i="3">
+            <div class="node">
+              <span class="snum">Stage 04</span>
+              <span class="sname">Draft</span>
+              <span class="sdesc">Voice-matched DM from a FactSheet. Prompt + response + revision-0 hashed to the ledger.</span>
+              <span class="sout">out · +draft DRAFTED</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="inspector">
+        <div class="panel">
+          <div class="ph"><span id="panel-title">payload · RaiseSignal</span><span class="live">live</span></div>
+          <pre id="json" aria-live="polite"></pre>
+        </div>
+        <div class="panel">
+          <div class="ph"><span>stage trace</span><span id="state-badge" style="color:var(--green)">NEW</span></div>
+          <div class="stagelog" id="log"></div>
+        </div>
+      </div>
+
+      <div class="pipe-controls">
+        <button class="btn" id="play" aria-pressed="true">⏸ Pause</button>
+        <button class="btn" id="step">Step →</button>
+        <span class="hint" id="autohint">Auto-advancing through stages · click a stage to jump</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ THE SQUAD (SCOPED AGENTS) ============ -->
+<section class="squad-section">
+  <div class="wrap">
+    <p class="sec-k">// The squad &middot; scoped agents that operate the pipeline</p>
+    <h2 class="sec-h">I don't just write the stages — <span class="gr">I direct the agents that run them</span>.</h2>
+    <p class="prose">The pipeline above is operated by <b>four AI subagents I scoped</b> — software, not human reports. Each is a named persona with a <b>tightly-scoped toolset</b> and a written operating contract: the cheapest, safest privilege that gets its one job done. The orchestration pattern <i>is</i> the safety design — <b>one singleton</b> guards LinkedIn rate limits, <b>two stateless workers fan out</b> for throughput, and a <b>2-vote adversarial verifier</b> refuses false positives. Least-privilege agents = speed and safety at the same time.</p>
+
+    <div class="dispatch">
+      <aside class="orchestrator" aria-label="orchestrator">
+        <p class="otag">Orchestrator</p>
+        <div class="oname">scout · dispatch</div>
+        <p class="odesc">Walks the DB by state and dispatches each row to the right agent — singleton-serialized for Shannon, fanned-out for the rest. No agent sees more context than its task needs.</p>
+        <div class="pulse" aria-hidden="true"></div>
+      </aside>
+
+      <div class="agentgrid">
+
+        <!-- Shannon : singleton -->
+        <div class="agent">
+          <div class="votes" aria-hidden="true" style="display:none"></div>
+          <div class="ahead">
+            <span class="aname"><span class="glyph single-lock">⛓</span> Shannon</span>
+            <span class="aid">scout-signal-reader</span>
+          </div>
+          <p class="arole">The <b>only LinkedIn-touching agent</b>. Reads one funding post → a structured <code>RaiseSignal</code> JSON. Reads signal from noise; never writes.</p>
+          <div class="chips">
+            <span class="chip">WebFetch</span>
+            <span class="chip">Read</span>
+            <span class="chip deny"><span class="ck">no</span> WebSearch</span>
+            <span class="chip deny"><span class="ck">no</span> Write</span>
+          </div>
+          <span class="patbadge single"><span class="single-lock">⛓</span> Singleton <span class="pdesc">· one at a time · ≤40/hr, ≤250/day</span></span>
+          <p class="maps">operates → <b>Stage 01 · Harvest</b></p>
+        </div>
+
+        <!-- Berners-Lee : fan-out -->
+        <div class="agent">
+          <div class="fan-ghosts" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <div class="ahead">
+            <span class="aname"><span class="glyph">⌬</span> Berners-Lee</span>
+            <span class="aid">scout-career-researcher</span>
+          </div>
+          <p class="arole">Given one company, finds currently <b>OPEN senior-eng roles</b> from careers pages + boards. Stateless, no login — safe to run wide.</p>
+          <div class="chips">
+            <span class="chip">WebSearch</span>
+            <span class="chip">WebFetch</span>
+            <span class="chip">Read</span>
+            <span class="chip deny"><span class="ck">no</span> LinkedIn</span>
+          </div>
+          <span class="patbadge fan">⇶ Fan-out <span class="pdesc">· one instance per company</span></span>
+          <p class="maps">operates → <b>Stage 03 · Enrich</b> (open-role detection)</p>
+        </div>
+
+        <!-- Magellan : fan-out -->
+        <div class="agent">
+          <div class="fan-ghosts" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <div class="ahead">
+            <span class="aname"><span class="glyph">✶</span> Magellan</span>
+            <span class="aid">scout-contact-finder</span>
+          </div>
+          <p class="arole">Discovers <b>3–6 real senior / eng-leadership people</b> with public profiles. <b>Web-first, never LinkedIn-scraping</b>; disambiguates by website, not surname.</p>
+          <div class="chips">
+            <span class="chip">WebSearch</span>
+            <span class="chip">WebFetch</span>
+            <span class="chip">Read</span>
+            <span class="chip deny"><span class="ck">no</span> scrape</span>
+          </div>
+          <span class="patbadge fan">⇶ Fan-out <span class="pdesc">· one instance per company</span></span>
+          <p class="maps">operates → <b>Stage 03 · Enrich</b> (contact discovery)</p>
+        </div>
+
+        <!-- Popper / Feynman : 2-vote -->
+        <div class="agent">
+          <div class="votes" aria-hidden="true"><span class="v">✓</span><span class="v">✓</span></div>
+          <div class="ahead">
+            <span class="aname"><span class="glyph">⚖</span> Popper / Feynman</span>
+            <span class="aid">scout-contact-verifier</span>
+          </div>
+          <p class="arole">Adversarial: given a (person, company), tries to <b>DISPROVE</b> they work there. The <b>Sahi guard</b> against surname-matches-company false positives.</p>
+          <div class="chips">
+            <span class="chip">WebSearch</span>
+            <span class="chip">WebFetch</span>
+            <span class="chip">Read</span>
+            <span class="chip deny"><span class="ck">no</span> Write</span>
+          </div>
+          <span class="patbadge vote">⚖ 2-vote <span class="pdesc">· spawn two · either refutes → drop</span></span>
+          <p class="maps">operates → <b>Stage 03 · Enrich</b> (verify step)</p>
+        </div>
+
+      </div>
+    </div>
+
+    <p class="scoping-note">Why this matters to a reviewer: <b>only Shannon can touch LinkedIn, and only ever one at a time</b> — that's a deliberate ban-risk firewall encoded as agent scope, not a comment in a runbook. The two researchers carry no LinkedIn privilege precisely <i>because</i> they fan out in parallel. And the verifier has <b>no power to write</b> — it can only veto. Scoping the tools is the safety mechanism.</p>
+  </div>
+</section>
+
+<!-- ============ PROOF ============ -->
+<section>
+  <div class="wrap">
+    <p class="sec-k">// Proof &middot; pulled from the live store and source</p>
+    <h2 class="sec-h">Real artifacts, <span class="gr">not a pitch deck</span>.</h2>
+
+    <div class="proofgrid">
+      <div class="p"><div class="n">~11.9k</div><div class="l">lines of Python · 93 modules</div></div>
+      <div class="p"><div class="n">109</div><div class="l">tests · contract + e2e + golden fixtures</div></div>
+      <div class="p"><div class="n">113</div><div class="l">signals harvested</div></div>
+      <div class="p"><div class="n">207</div><div class="l">contacts discovered</div></div>
+      <div class="p"><div class="n">342</div><div class="l">audited state transitions</div></div>
+      <div class="p"><div class="n">8</div><div class="l">frozen JSON-Schema contracts</div></div>
+    </div>
+
+    <!-- real code snippet: bayesian scoring -->
+    <div class="codeblock">
+      <div class="ch"><span>scout/signal/validate/scoring.py</span><span>Bayesian source agreement</span></div>
+<pre><span class="com"># Disagree-priors per source: lower = stronger evidence.</span>
+_DISAGREE_PRIOR <span class="kw">=</span> {
+    <span class="s">"press_release"</span>: <span class="n">0.05</span>,  <span class="com"># own-domain = strongest cite</span>
+    <span class="s">"brave_search"</span>:  <span class="n">0.25</span>,
+    <span class="s">"rss"</span>:           <span class="n">0.40</span>,
+    <span class="s">"linkedin"</span>:      <span class="n">0.50</span>,
+}
+VALIDATION_THRESHOLD <span class="kw">=</span> <span class="n">0.7</span>  <span class="com"># NEW → VALIDATED gate (ADR-0004)</span>
+
+<span class="kw">def</span> <span class="fn">combine</span>(base, cite_source):
+    prior <span class="kw">=</span> _DISAGREE_PRIOR.get(cite_source, <span class="n">0.5</span>)
+    <span class="kw">return</span> <span class="fn">min</span>(<span class="n">0.99</span>, <span class="n">1.0</span> <span class="kw">-</span> (<span class="n">1.0</span> <span class="kw">-</span> base) <span class="kw">*</span> prior)
+<span class="com"># Three independent agreements lift a 0.4 signal to ~0.97.</span></pre>
+    </div>
+
+    <!-- real code snippet: the sahi guard -->
+    <div class="codeblock">
+      <div class="ch"><span>.claude/agents/scout-contact-verifier.md</span><span>The 2-vote "Sahi guard"</span></div>
+<pre><span class="com"># Spawn TWO independent runs per candidate; if either refutes, drop the contact.</span>
+<span class="com"># Job is NOT to confirm — it is to try to DISPROVE</span>
+<span class="com"># "this person currently works at this company."</span>
+
+<span class="com"># The failure it exists to catch:</span>
+<span class="com">#   "Siddharth Sahi" was attached to *Sahi* purely because the surname</span>
+<span class="com">#   matched the company name. He actually works at The Binary Holdings.</span>
+<span class="com">#   A confirm-biased check passes him; a disprove-biased check catches it.</span>
+
+<span class="kw">return</span> {<span class="s">"person"</span>:..., <span class="s">"refuted"</span>: <span class="kw">True</span>|<span class="kw">False</span>,
+        <span class="s">"confidence"</span>:..., <span class="s">"actual_employer_if_different"</span>:...}
+<span class="com"># Bias toward refuted when uncertain — a dropped good contact costs nothing;</span>
+<span class="com"># a DM to the wrong person burns the Owner's credibility.</span></pre>
+    </div>
+
+    <!-- key design decisions -->
+    <div class="decision">
+      <div class="d">
+        <h4>Audit ledger over "trust me"</h4>
+        <p>The mandatory <code>user_reasoning</code> on every edit is enforced twice — in the Pydantic <code>AuditedModel</code> and a SQL CHECK constraint — so the provenance trail can't be silently bypassed.</p>
+      </div>
+      <div class="d">
+        <h4>Idempotent stages over a DAG runner</h4>
+        <p>Each stage walks the DB by current state and re-runs cleanly. No orchestration framework, no hidden queue — just deterministic ids and explicit transitions.</p>
+      </div>
+      <div class="d">
+        <h4>Graceful degradation</h4>
+        <p>Lose the web-search source and validation drops to RSS + own-domain and keeps most of its precision. People-scrape 302s fall through to a search fallback instead of killing the run.</p>
+      </div>
+      <div class="d">
+        <h4>Human in the loop, by design</h4>
+        <p>The who-to-message matrix is advisory; the Owner picks every contact and approves every draft. v1 prepares — it never sends.</p>
+      </div>
+    </div>
+
+    <p class="disclaimer">All figures above are read directly from the project's source and live SQLite store (113 signals / 207 contacts / 342 transitions / 109 test functions / 93 Python modules / ~11.9k LOC, as of this build). The validation threshold (0.70) and disagree-priors are verbatim from <code>scoring.py</code>; the 2-vote verifier text is from the agent definition. The repository is private; these artifacts are shown on-page rather than linked.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>Scout — a job-scouting pipeline · Python + SQLite · solo-built</span>
+    <span><a href="/">← back to deepesh.engg</a></span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---- canonical payload states per stage (real data shape) ----
+  var STAGES = [
+    {
+      name:"Harvest", title:"payload · RaiseSignal", state:"NEW",
+      json:[
+        ["{",""],
+        ['  "signal_id"','"7f3a…e1" <c>sha256(domain or name|date)</c>',1],
+        ['  "company_name"','"Tunic Pay"',1],
+        ['  "round_stage"','"A"',1],
+        ['  "round_amount_usd"','27000000',1],
+        ['  "round_date"','"2026-06-02"',1],
+        ['  "source_post_author"','"…"',1],
+        ['  "confidence"','0.40 <c>prior</c>',1],
+        ['  "news_citations"','[]',1],
+        ["}",""]
+      ],
+      log:[["⛶","scraper emits RaiseSignal &middot; <small>LinkedIn feed + RSS</small>"],
+           ["#","deterministic id → DB upsert is a no-op on re-run"],
+           ["→","transition NONE → NEW &middot; <small>actor=scraper</small>"]]
+    },
+    {
+      name:"Validate", title:"payload · RaiseSignal (validated)", state:"VALIDATED",
+      json:[
+        ["{",""],
+        ['  "signal_id"','"7f3a…e1"'],
+        ['  "company_name"','"Tunic Pay"'],
+        ['  "round_stage"','"A"'],
+        ['  "round_amount_usd"','27000000'],
+        ['  "confidence"','0.97 <c>3-source agreement</c>',1],
+        ['  "news_citations"','[3] <c>+web +rss +press</c>',1],
+        ['  "_state"','"VALIDATED" <c>≥ 0.70</c>',1],
+        ["}",""]
+      ],
+      log:[["⛶","source 1 · web search → 1 cite"],
+           ["⛶","source 2 · RSS cache hit → 1 cite"],
+           ["⛶","source 3 · own-domain press release → 1 cite"],
+           ["∑","Bayesian combine · 0.40 → <b>0.97</b> ≥ 0.70 ✓"],
+           ["→","transition NEW → VALIDATED &middot; <small>actor=validator</small>"]]
+    },
+    {
+      name:"Enrich", title:"payload · + Company + Contacts", state:"ENRICHED",
+      json:[
+        ["{",""],
+        ['  "company"','{',1],
+        ['    "headcount_estimate"','"~136 employees"',1],
+        ['    "has_eng_role"','true',1],
+        ['    "tier"','"primary"',1],
+        ['  }',''],
+        ['  "contacts"','[ … ] <c>matrix-picked</c>',1],
+        ['  "verified"','true <c>2-vote · neither refuted</c>',1],
+        ['  "_state"','"ENRICHED"',1],
+        ["}",""]
+      ],
+      log:[["⌖","company meta → domain, headcount 136"],
+           ["⚒","open senior-eng roles detected → keep"],
+           ["☌","people discovery → candidates"],
+           ["⊞","who-to-message matrix → VP Eng / CTO pick"],
+           ["⚖","2-vote verifier → neither refuted ✓"],
+           ["→","transition VALIDATED → ENRICHED"]]
+    },
+    {
+      name:"Draft", title:"payload · + Draft (voice-matched)", state:"DRAFTED",
+      json:[
+        ["{",""],
+        ['  "draft"','{',1],
+        ['    "channel"','"linkedin_dm"',1],
+        ['    "connection_note"','"…≤300 chars"',1],
+        ['    "voice_match_score"','66',1],
+        ['    "provenance"','{model, prompt_hash}',1],
+        ['  }',''],
+        ['  "revision_0"','logged <c>audit moat</c>',1],
+        ['  "_state"','"DRAFTED → human review"',1],
+        ["}",""]
+      ],
+      log:[["✎","build FactSheet from signal+company+contact"],
+           ["⌘","LLM drafts note + follow-up"],
+           ["✓","fact-check spans vs FactSheet"],
+           ["⌗","prompt + response + revision-0 → hashed to ledger"],
+           ["→","transition ENRICHED → DRAFTED &middot; <small>stops for human</small>"]]
+    }
+  ];
+
+  var jsonEl = document.getElementById('json');
+  var logEl = document.getElementById('log');
+  var titleEl = document.getElementById('panel-title');
+  var badgeEl = document.getElementById('state-badge');
+  var fillEl = document.getElementById('fill');
+  var payloadEl = document.getElementById('payload');
+  var stageEls = Array.prototype.slice.call(document.querySelectorAll('.stage'));
+  var playBtn = document.getElementById('play');
+  var stepBtn = document.getElementById('step');
+  var autohint = document.getElementById('autohint');
+
+  // syntax highlight a json "value" string
+  function hl(v){
+    if(v==='') return '';
+    v = v.replace(/<c>(.*?)<\/c>/g,'<span class="tok-null"> // $1<\/span>');
+    // crude token coloring on the leading literal
+    if(/^"/.test(v)) v = v.replace(/^("[^"]*")/,'<span class="tok-str">$1<\/span>');
+    else if(/^(true|false)/.test(v)) v = v.replace(/^(true|false)/,'<span class="tok-bool">$1<\/span>');
+    else if(/^-?\d/.test(v)) v = v.replace(/^(-?[\d.]+)/,'<span class="tok-num">$1<\/span>');
+    else if(/^\[/.test(v)||/^\{/.test(v)) v = '<span class="tok-bool">'+v.replace(/<span.*$/,'') + (v.match(/<span.*$/)?v.match(/<span.*$/)[0]:'')+'<\/span>';
+    return v;
+  }
+
+  function renderJSON(stage){
+    titleEl.textContent = stage.title;
+    var html = stage.json.map(function(row){
+      var key = row[0], val = row[1], isNew = row[2];
+      var keyHtml = key;
+      if(/^\s*"/.test(key)){
+        keyHtml = key.replace(/("[^"]*")/,'<span class="tok-key">$1<\/span>')+': ';
+      }
+      var line = keyHtml + hl(val);
+      return '<span'+(isNew?' class="tok-new"':'')+'>'+line+'<\/span>';
+    }).join('\n');
+    jsonEl.innerHTML = html;
+  }
+
+  function renderLog(stage){
+    logEl.innerHTML = stage.log.map(function(r,i){
+      return '<div class="logrow" data-li="'+i+'"><span class="lk">'+r[0]+'<\/span><span class="lt">'+r[1]+'<\/span><\/div>';
+    }).join('');
+    var rows = logEl.querySelectorAll('.logrow');
+    rows.forEach(function(rw,i){
+      if(reduce){ rw.classList.add('on'); return; }
+      setTimeout(function(){ rw.classList.add('on'); }, 180*i + 120);
+    });
+  }
+
+  var idx = 0, playing = !reduce, timer = null;
+
+  function setStage(i, fromUser){
+    idx = i;
+    var stage = STAGES[i];
+    stageEls.forEach(function(s,j){ s.classList.toggle('active', j===i); });
+    renderJSON(stage);
+    renderLog(stage);
+    badgeEl.textContent = stage.state;
+    badgeEl.style.color = stage.state==='DEAD' ? '#d98a8a' : 'var(--green)';
+    // connector fill + payload position
+    var pct = STAGES.length>1 ? (i/(STAGES.length-1)) : 0;
+    fillEl.style.width = (pct*100)+'%';
+    // position payload over the active node center
+    if(!reduce){
+      payloadEl.hidden = false;
+      var rail = document.querySelector('.pipe-rail');
+      var node = stageEls[i];
+      var rb = rail.getBoundingClientRect();
+      var nb = node.getBoundingClientRect();
+      var left = (nb.left - rb.left) + nb.width/2;
+      payloadEl.style.left = left+'px';
+      payloadEl.querySelector('.pk').textContent = stage.name;
+    }
+  }
+
+  function advance(){
+    setStage((idx+1)%STAGES.length);
+  }
+
+  function schedule(){
+    clearTimeout(timer);
+    if(!playing || reduce) return;
+    timer = setTimeout(function(){ advance(); schedule(); }, 3600);
+  }
+
+  function setPlaying(p){
+    playing = p;
+    playBtn.textContent = p ? '⏸ Pause' : '▶ Play';
+    playBtn.setAttribute('aria-pressed', String(p));
+    autohint.textContent = p ? 'Auto-advancing through stages · click a stage to jump'
+                              : 'Paused · use Step → or click a stage';
+    if(p) schedule(); else clearTimeout(timer);
+  }
+
+  playBtn.addEventListener('click', function(){ setPlaying(!playing); });
+  stepBtn.addEventListener('click', function(){ setPlaying(false); advance(); });
+  stageEls.forEach(function(s){
+    s.addEventListener('click', function(){
+      setPlaying(false);
+      setStage(parseInt(s.getAttribute('data-i'),10), true);
+    });
+  });
+  window.addEventListener('resize', function(){ setStage(idx); });
+
+  // init
+  setStage(0);
+  if(reduce){
+    setPlaying(false);
+  } else {
+    setPlaying(true);
+  }
+})();
+</script>
+</body>
+</html>
