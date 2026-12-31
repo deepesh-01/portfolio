@@ -26,6 +26,7 @@
   <meta name="twitter:image" content="https://portfolio-cqf.pages.dev/blog/day94-poster.jpg" />
 
   <link rel="stylesheet" href="/assets/home.css?v=1" />
+  <link rel="stylesheet" href="/assets/diagrams.css?v=1" />
 </head>
 <body>
   <header class="topnav">
@@ -51,57 +52,127 @@
         </video>
       </figure>
       <h2 id="the-evening">The evening</h2>
-      <p>On New Year's Eve I opened a project I had not touched in 94 days. quick-com-mcp is a small agent that shops across Indian quick-commerce apps: Blinkit, Instamart, Amazon Now, BigBasket and Flipkart Minutes. Its saved sessions were 2,252 hours old.</p>
-      <p>Software that sits for three months does not stay working. So the first thing it did was a live health check, read-only, without touching a single cart. Instamart's sign-in token had expired. Amazon Now's browser had been logged out. BigBasket's login cookie was missing. Flipkart Minutes was still set to my old address. Blinkit's session was 94 days old.</p>
-      <p>Then it went through what had broken, and fixed it in the same evening:</p>
+      <p>On New Year's Eve I opened a project I had not touched in 94 days. quick-com-mcp is a small agent that shops across Indian quick-commerce apps. Its saved sessions were 2,252 hours old, so the first thing it did was a live health check, read-only, without touching a single cart.</p>
+      <figure class="fig">
+        <p class="k">Health check after 94 days · live, read-only</p>
+        <ul class="board">
+          <li><span class="s">Instamart</span><span class="d">Sign-in token had expired</span><span class="pill bad">signed out</span></li>
+          <li><span class="s">Amazon Now</span><span class="d">The browser itself had been logged out</span><span class="pill bad">signed out</span></li>
+          <li><span class="s">BigBasket</span><span class="d">Login cookie missing from the browser</span><span class="pill warn">at risk</span></li>
+          <li><span class="s">Flipkart Minutes</span><span class="d">Logged in, but set to the old address</span><span class="pill warn">old address</span></li>
+          <li><span class="s">Blinkit</span><span class="d">Saved session was 94 days old</span><span class="pill warn">stale</span></li>
+        </ul>
+      </figure>
+      <p>Four things had broken. Three were fixed that evening, each with a commit:</p>
       <ul>
-        <li>Swiggy had moved its sign-in details, so sign-in crashed. Fixed, with a commit.</li>
-        <li>Flipkart had paused Minutes for New Year's Eve demand, and search looked broken. It now says the store is not serving, which is the truth. Fixed, with a commit.</li>
-        <li>The onboarding page was hiding real changes. Fixed, with a regression check that fails if it ever comes back.</li>
-        <li>Swiggy refuses every local MCP client since 24 December, for everyone. That one is upstream, documented, and waiting.</li>
+        <li>Swiggy moved its sign-in details and sign-in crashed. Fixed.</li>
+        <li>Flipkart paused Minutes for New Year's Eve and search looked broken. It now says the store is not serving, which is the truth. Fixed.</li>
+        <li>The onboarding page hid real changes. Fixed, with a regression check.</li>
+        <li>Swiggy refuses every local MCP client since 24 December, for everyone. Upstream, documented, waiting.</li>
       </ul>
-      <p>I had also moved house. The agent filled the new address into Flipkart and Amazon and set BigBasket's area. I checked each form and pressed Save myself. Passwords and OTPs never left my hands.</p>
-      <p>Then the actual errand. I said: chilli paneer and egg fried rice tonight; onions, capsicums, ginger and garlic are home; no paneer, no beans, not sure about the sauces. It turned that into a shopping list, searched it across three stores (21 searches I did not type), and compared prices at search time: Amazon Now ₹286 with everything in stock, BigBasket ₹307, Blinkit ₹315 without French beans.</p>
-      <p>I said one sentence: "Go with Amazon Now." That was the only decision I had to make.</p>
-      <h2 id="the-moment-that-separates-a-tool-from-a-demo">The moment that separates a tool from a demo</h2>
-      <p>Amazon's API said "success" six times. Five items quietly fell out of the cart.</p>
-      <p>A demo would have reported a full cart, and I would have found out at checkout. This read the cart back, refused to report a cart that was not there, found the cause, refilled it and checked again. The final cart at checkout, after Amazon's discounts: 6 items, ₹234, with ₹99 saved.</p>
-      <p>The agent placed zero orders. That is by design: paying stays with the person. I placed the order at 7:44 PM. Amazon's own screen says it was delivered, with a 6-minute badge.</p>
-      <h2 id="fundamentals-and-first-principles">Fundamentals and first principles</h2>
-      <p>None of this is magic, and that is the point. What made one evening enough was a handful of boring rules the project has followed since day one:</p>
+      <p>Then the errand. I said what was in the kitchen and what I wanted: chilli paneer and egg fried rice. The agent turned that into a shopping list from the recipes and ran it across three stores, 21 searches I did not type.</p>
+      <figure class="fig">
+        <p class="k">Same list, three stores</p>
+        <ul class="prices">
+          <li class="best"><div class="s">Amazon Now</div><div class="p">₹286</div><span class="pill ok">everything in stock</span></li>
+          <li><div class="s">BigBasket</div><div class="p">₹307</div><span class="pill ok">everything in stock</span></li>
+          <li><div class="s">Blinkit</div><div class="p">₹315</div><span class="pill bad">no French beans</span></li>
+        </ul>
+        <figcaption>Prices at search time, before checkout discounts. Delivery fees show at checkout.</figcaption>
+      </figure>
+      <p>I said one sentence, "Go with Amazon Now." That was the only decision I made.</p>
+
+      <h2 id="the-moment-that-separates-a-tool-from-a-demo">"Success" is a claim, not a fact</h2>
+      <p>Amazon's API said "success" six times while five items quietly fell out of the cart. A demo would have reported a full cart. This one read the cart back.</p>
+      <figure class="fig">
+        <ol class="loop">
+          <li><span class="n">1</span><span class="t">Add six items<small>The API answers "success" six times</small></span></li>
+          <li class="bad"><span class="n">2</span><span class="t">Read the cart back<small>One of six items is actually there</small></span></li>
+          <li class="bad"><span class="n">3</span><span class="t">Refuse to report it<small>No "done" for a cart that is not there</small></span></li>
+          <li class="y"><span class="n">4</span><span class="t">Find the cause, refill<small>The five missing items go back in</small></span></li>
+          <li class="ok"><span class="n">5</span><span class="t">Read it back again<small>Six of six, verified. Only now is it reported</small></span></li>
+        </ol>
+      </figure>
+      <p>The final cart at checkout, after Amazon's discounts: 6 items, ₹234, with ₹99 saved. The agent placed zero orders. I placed the order at 7:44 PM, and Amazon's own screen shows it delivered with a 6-minute badge.</p>
+
+      <h2 id="who-holds-the-keys">Who holds the keys</h2>
+      <figure class="fig">
+        <div class="split">
+          <div class="p">
+            <h3>The person</h3>
+            <ul>
+              <li>Typed the Amazon password</li>
+              <li>Pressed Save on the address forms</li>
+              <li>Said what was already in the kitchen</li>
+              <li>Chose the store</li>
+              <li>Placed the order</li>
+            </ul>
+          </div>
+          <div class="a">
+            <h3>The agent</h3>
+            <ul>
+              <li>Checked five stores, live and read-only</li>
+              <li>Found and fixed three bugs, with commits</li>
+              <li>Filled in addresses, refreshed four sessions</li>
+              <li>Searched and compared 21 listings</li>
+              <li>Built the cart and proved it was real</li>
+            </ul>
+          </div>
+        </div>
+        <figcaption>Passwords, OTPs, the Save button and payment never leave the person.</figcaption>
+      </figure>
+
+      <h2 id="fundamentals-and-first-principles">Why one evening was enough</h2>
       <ul>
-        <li><strong>Say what is true, especially when it is bad news.</strong> Every failure in that evening was reported as exactly what it was. "The store is not serving" instead of "something went wrong".</li>
-        <li><strong>Verify, don't trust.</strong> A "success" response is a claim. The cart read-back is the fact.</li>
-        <li><strong>The person keeps the keys.</strong> Passwords, OTPs, the Save button and the payment stay with a human. The agent does the clicking.</li>
-        <li><strong>Write decisions down.</strong> A vision document, decision records for anything hard to reverse, and an append-only progress log for every session. That log is why a 94-day gap could be picked up cold.</li>
-        <li><strong>Start from first principles, not from a framework.</strong> What does a person actually do to buy groceries? Open five apps, log in, set an address, search every item, compare, fill a cart, check it, decide, pay. Only the last two need a person. Build for that.</li>
+        <li><strong>Say what is true.</strong> "The store is not serving", not "something went wrong".</li>
+        <li><strong>Verify, don't trust.</strong> A success response is a claim; the read-back is the fact.</li>
+        <li><strong>The person keeps the keys.</strong> The agent does the clicking.</li>
+        <li><strong>Write decisions down.</strong> A vision document, decision records, an append-only progress log. That log is why a 94-day gap could be picked up cold.</li>
+        <li><strong>First principles over frameworks.</strong> Of the steps a person takes to buy groceries, only deciding and paying need a person. Build for that.</li>
       </ul>
-      <p>AI got very good this year. What it did not do is make fundamentals optional. It made them more valuable, because a clean project is one an AI can repair in an evening, and a messy one is one it can break in an evening.</p>
-      <h2 id="from-an-ml-model-to-a-video-studio">From an ML model to a video studio</h2>
-      <p>The video above was not made in a video editor. It came from a pipeline I built for something else entirely.</p>
-      <p>In June 2026 I started Paul, a World Cup forecast model. The research came back with an uncomfortable answer: the model is not the moat. Banks, sports-data firms and the best published machine-learning work all converge on the same machinery, and the best of it barely matches the bookmakers. So the energy went into explaining forecasts well, which meant content, which meant video.</p>
-      <p>That became a small studio of AI agents, each with a written role: a video editor responsible for motion and rhythm, a scriptwriter and audio generator, a photo editor, and researchers. They render through Remotion, a framework for making videos in React. The first countdown video went from what I called "school boy's work" to "this is the kind of video that will work" in one session.</p>
-      <p>For this film I reused that studio's rules on a new story:</p>
+      <p>AI did not make fundamentals optional. It made them worth more: a clean project is one an AI can repair in an evening, and a messy one is one it can break in an evening.</p>
+
+      <h2 id="from-an-ml-model-to-a-video-studio">How the film was made</h2>
+      <p>The film came from a studio I built for something else. In June 2026 I started Paul, a World Cup forecast model. The research said the model is not the moat, so the effort went into explaining forecasts, which meant video. That became a small team of AI agents with written roles (video editor, scriptwriter and audio, photo editor, researchers) rendering through Remotion.</p>
+      <figure class="fig">
+        <div class="pipe">
+          <div class="b y">Beat table<small>Every event, caption and hit, in bars and beats</small></div>
+          <div class="arr">→</div>
+          <div class="two">
+            <div class="b">Picture<small>Remotion, one timeline line, camera travels along it</small></div>
+            <div class="b">Score<small>Original music synthesized in code</small></div>
+          </div>
+          <div class="arr">→</div>
+          <div class="b">Film<small>Muxed and loudness-normalized to -14 LUFS</small></div>
+        </div>
+        <figcaption>One source of truth, so every stamp and every item falling out of the cart lands on the same frame in sound and picture.</figcaption>
+      </figure>
       <ul>
-        <li>One timeline line runs across the lower third of the frame, and the camera travels along it. Each event attaches to the line as it happens, so you always see how far the evening has come.</li>
-        <li>A single beat table, timed in bars and beats, drives both the picture and the music. Every stamp and every item falling out of the cart lands on the same frame in sound and image.</li>
-        <li>The music is original, synthesized in code, so there are no licensing problems. It is quiet at the 94-day gap, builds through the breakages, drops to near-silence before the decision and hits on it, tenses up on the catch and resolves on the cart.</li>
-        <li>Pacing follows retention research rather than taste: something new every two to six seconds, the headline number on screen within a second and a half, one element moving at a time, and every counter landing on the exact value.</li>
+        <li>Each event attaches to the line as it happens, so you always see how far the evening has come.</li>
+        <li>The music is quiet at the 94-day gap, drops to near-silence before the decision, tenses on the catch and resolves on the cart.</li>
         <li>Every number on screen is a verified fact from the evening. Personal details are blurred.</li>
       </ul>
-      <p>The first version was a slideshow. The second was built in one long session with Claude Code.</p>
+      <p>The first version was a slideshow. The second was built in one long session with Claude Code, then re-cut after feedback: the cold open was too fast and the events held too long.</p>
+
       <h2 id="the-stickman-story">The stickman story</h2>
-      <p>There is one more story behind all this: a stickman story I built and never published. It gets its own post, because it deserves more than a paragraph here. It is coming in January.</p>
+      <p>There is one more story behind all this, a stickman story I built and never published. It gets its own post in January.</p>
+
       <h2 id="the-starter-repo">The starter repo</h2>
-      <p>Everything above runs on the same pattern, so I packaged it as a starter repo: <a href="https://github.com/deepesh-01/project-starter">github.com/deepesh-01/project-starter</a></p>
-      <p>Open it in Claude Code and describe your idea in your own words. It interviews you about who it is for and what it must do, writes the requirements down for you to approve, shapes an architecture and a backlog, and then writes the specialized agents your project needs. Every session ends with a handoff, so the next one resumes cold. The project grows its own team as it goes.</p>
+      <p>Everything above runs on one pattern, packaged as <a href="https://github.com/deepesh-01/project-starter">github.com/deepesh-01/project-starter</a>. Open it in Claude Code and describe your idea.</p>
+      <figure class="fig">
+        <ol class="flow back">
+          <li><span class="b y">Your idea<small>In your own words</small></span></li>
+          <li><span class="b">Interview<small>Who it is for, what it must do</small></span></li>
+          <li><span class="b">Requirements<small>You approve them</small></span></li>
+          <li><span class="b">Architecture and backlog</span></li>
+          <li><span class="b">Its own agents<small>Written for your project</small></span></li>
+        </ol>
+      </figure>
       <p>If you already pay for Claude, think of it as a free, do-it-yourself take on Emergent or Lovable, where you own every file.</p>
+
       <h2 id="excited-and-scared">Excited and scared</h2>
-      <p>I am closing the year excited and scared at the same time.</p>
-      <p>Excited, because an agent repaired a three-month-old project, shopped for dinner across five apps and caught a silent failure that would have fooled most people, and the same tools then directed, scored and edited a film about it.</p>
-      <p>Scared, because of how fast this is moving. A year ago I could not have done most of this evening in one sitting. I do not know what next December looks like, and I do not think anyone does.</p>
-      <p>What I do know is that the fundamentals held. Tell the truth, verify, keep people in charge of what matters, write things down. Those were the parts AI could not do for me, and they are why it could do everything else.</p>
-      <p>From January I will share more of this, month by month: what works, what breaks, and the honest numbers behind both.</p>
+      <p>Excited, because an agent repaired a three-month-old project, shopped across five apps, caught a silent failure, and the same tools then directed, scored and edited a film about it. Scared, because of how fast this is moving. A year ago I could not have done this evening in one sitting.</p>
+      <p>The fundamentals held: tell the truth, verify, keep people in charge, write things down. From January I will share more of this every month, including what breaks.</p>
 
       <footer class="end">
         <p>Thanks for reading. You can find me on <a href="https://www.linkedin.com/in/deepesh-rathod-315152198/">LinkedIn</a> and <a href="https://github.com/deepesh-01">GitHub</a>, or write to me at <a href="mailto:deepeshd03938@gmail.com">deepeshd03938@gmail.com</a>.</p>
